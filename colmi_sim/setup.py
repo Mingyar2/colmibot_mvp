@@ -13,7 +13,6 @@ setup(
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         (os.path.join('share', package_name, 'launch'), glob('launch/*.py')),
-        (os.path.join('share', package_name, 'rviz'), glob('rviz/*.rviz')),
         (os.path.join('share', package_name, 'worlds'),
          glob('worlds/*.sdf') + glob('worlds/*.yaml') + glob('worlds/*.json')),
     ] + [
@@ -29,7 +28,6 @@ setup(
     license='Apache-2.0',
     entry_points={
         'console_scripts': [
-            'mundo_rviz = colmi_sim.mundo_rviz:main',
             'tof_sim = colmi_sim.tof_sim:main',
         ],
     },
