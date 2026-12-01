@@ -1,0 +1,419 @@
+<?xml version="1.0"?>
+<robot name="colmibot">
+
+  <link name="base_footprint"/>
+
+  <!-- JOINT PRINCIPAL -->
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.03" rpy="0 0 0"/> 
+  </joint>
+
+  <!-- CHASIS (BODY) -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0.025 0" rpy="0 0 0"/>
+      <mass value="0.084"/>
+      <inertia ixx="0.000381" ixy="0.0" ixz="0.0" iyy="0.000741" iyz="0.0" izz="0.000394"/>
+    </inertial>
+    <visual>
+      <!-- yaw pi: el frente (lado de la camara) queda en +X, direccion de avance (REP-103) -->
+      <origin xyz="0 0 0" rpy="1.5708 0 3.14159"/>
+      <geometry>
+        <mesh filename="package://colmi_description/meshes/CLM-Body.stl" scale="0.001 0.001 0.001" name="body_mesh"/>
+      </geometry>
+      <material name="light_gray">
+        <color rgba="0.8 0.8 0.8 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.06" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.18 0.14 0.06"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- LLANTA IZQUIERDA -->
+  <joint name="wheel_left_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="wheel_left_link"/>
+    <origin xyz="0 0.11 0" rpy="0 0 0"/> 
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <link name="wheel_left_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.0195"/>
+      <inertia ixx="0.0000047" ixy="0.0" ixz="0.0" iyy="0.0000091" iyz="0.0" izz="0.0000047"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://colmi_description/meshes/CLM-Llanta60mmD.stl" scale="0.001 0.001 0.001" name="wheel_l_mesh"/>
+      </geometry>
+      <material name="black">
+        <color rgba="0.1 0.1 0.1 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="0.03" length="0.02"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- LLANTA DERECHA -->
+  <joint name="wheel_right_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="wheel_right_link"/>
+    <origin xyz="0 -0.11 0" rpy="0 0 0"/> 
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <link name="wheel_right_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.0195"/>
+      <inertia ixx="0.0000047" ixy="0.0" ixz="0.0" iyy="0.0000091" iyz="0.0" izz="0.0000047"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 3.1416"/>
+      <geometry>
+        <mesh filename="package://colmi_description/meshes/CLM-Llanta60mmD.stl" scale="0.001 0.001 0.001" name="wheel_r_mesh"/>
+      </geometry>
+      <material name="black">
+        <color rgba="0.1 0.1 0.1 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="0.03" length="0.02"/>
+      </geometry>
+    </collision>
+  </link>
+  
+  <!-- 1. PLATO INFERIOR -->
+  <joint name="plato_inferior_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="plato_inferior_link"/>
+    <!-- yaw pi: gira toda la torre (platos, holder TOF, camara) para que la camara quede al frente (+X) -->
+    <origin xyz="0 0 0" rpy="0 0 3.14159"/>
+  </joint>
+
+  <link name="plato_inferior_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.0821"/>
+      <inertia ixx="0.000213" ixy="0.0" ixz="0.0" iyy="0.000223" iyz="0.0" izz="0.000436"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.05" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <mesh filename="package://colmi_description/meshes/CLM-Plato.stl" scale="1 1 1" name="plato_inferior_mesh"/>
+      </geometry>
+      <material name="plato_inferior_gray">
+        <color rgba="0.1 0 0 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <!-- 2. HOLDER -->
+  <joint name="holder_joint" type="fixed">
+    <parent link="plato_inferior_link"/>
+    <child link="holder_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="holder_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.0136"/>
+      <inertia ixx="0.000020" ixy="0.0" ixz="0.0" iyy="0.0000025" iyz="0.0" izz="0.000019"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.053" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://colmi_description/meshes/CLM-Holder3TOF.stl" scale="1 1 1" name="holder_mesh"/>
+      </geometry>
+      <material name="holder_gray">
+        <color rgba="0.5 0 0 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <!-- 3. PLATO SUPERIOR -->
+  <joint name="plato_superior_joint" type="fixed">
+    <parent link="holder_link"/>
+    <child link="plato_superior_link"/>
+    <origin xyz="0 0 0.033" rpy="0 0 0"/>
+  </joint>
+
+  <link name="plato_superior_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.0821"/>
+      <inertia ixx="0.000213" ixy="0.0" ixz="0.0" iyy="0.000223" iyz="0.0" izz="0.000436"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.06" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <mesh filename="package://colmi_description/meshes/CLM-Plato.stl" scale="1 1 1" name="plato_superior_mesh"/>
+      </geometry>
+      <material name="plato_superior_gray">
+        <color rgba="0.1 0.75 0.75 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <!-- 4. CÁMARA (Montaje Físico) -->
+  <joint name="camera_mount_joint" type="fixed">
+    <parent link="plato_superior_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.1814"/>
+      <inertia ixx="0.000070" ixy="0.0" ixz="0.0" iyy="0.000130" iyz="0.0" izz="0.000124"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.18 0 0.098" rpy="1.57079632679 0 1.57079632679"/>
+      <geometry>
+        <mesh filename="package://colmi_description/meshes/CLM-LogitechC920Montaj.stl" scale="0.001 0.001 0.001" name="camera_mesh"/>
+      </geometry>
+      <material name="camera_dark_gray">
+        <color rgba="0.1 0.15 0.15 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <!-- 5. LENTE ÓPTICO DE LA CÁMARA (Alineado al frente de la carcasa de la Logitech C920) -->
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_lens_link"/>
+    <!-- Movido a x = -0.065 (frente de la carcasa negra) y rotado 180 grados en Yaw (3.14159) para mirar hacia afuera -->
+    <origin xyz="-0.065 0.0 0.092" rpy="0 0 3.14159"/>
+  </joint>
+
+  <link name="camera_lens_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 1.5708 0"/>
+      <geometry>
+        <cylinder radius="0.008" length="0.005"/>
+      </geometry>
+      <material name="lens_blue">
+        <color rgba="0.0 0.5 1.0 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+  <!-- SENSOR ÓPTICO LOGITECH C920 PARA GAZEBO HARMONIC -->
+  <gazebo reference="camera_lens_link">
+    <sensor name="logitech_c920" type="camera">
+      <pose>0 0 0 0 0 0</pose>
+      <visualize>true</visualize>
+      <update_rate>30.0</update_rate>
+      <topic>camera/image_raw</topic>
+      <gz_frame_id>camera_lens_link</gz_frame_id>
+      <camera>
+        <horizontal_fov>1.229</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.05</near>
+          <far>15.0</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+
+
+  <!-- ================= IMU BMI270 (6 GDL: giroscopio + acelerometro de 3 ejes) =================
+       Posicion supuesta: centro de la base. Ruido tipico BMI270: giroscopio 0.007 deg/s/sqrt(Hz) -> a 100 Hz
+       stddev 0.0012 rad/s; desvio en reposo sin calibrar hasta +-0.5 deg/s (bias_stddev 0.0087 rad/s, se estima al
+       arrancar y cada vez que el robot esta quieto: colmi_patrulla/odometria). Acelerometro 160 ug/sqrt(Hz) -> 0.016 m/s2. -->
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0.03" rpy="0 0 0"/>
+  </joint>
+  <gazebo reference="imu_link">
+    <sensor name="imu_bmi270" type="imu">
+      <always_on>1</always_on>
+      <update_rate>100</update_rate>
+      <topic>imu</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.0012</stddev><bias_mean>0</bias_mean><bias_stddev>0.0087</bias_stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.0012</stddev><bias_mean>0</bias_mean><bias_stddev>0.0087</bias_stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.0012</stddev><bias_mean>0</bias_mean><bias_stddev>0.0087</bias_stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.016</stddev><bias_mean>0</bias_mean><bias_stddev>0.02</bias_stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.016</stddev><bias_mean>0</bias_mean><bias_stddev>0.02</bias_stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.016</stddev><bias_mean>0</bias_mean><bias_stddev>0.02</bias_stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <!-- ================= 3 SENSORES TOF VL53L0X (en la cara frontal del soporte CLM-Holder3TOF) =================
+       VL53L0X: alcance ~2 m, cono ~25 grados, 1 distancia por lectura. Frente, -30 (der) y +30 (izq).
+       Soporte: x 0.072..0.10 m delante del centro, ancho 0.123 m, 0.083..0.123 m sobre el piso.
+       Simulacion: UN gpu_lidar en tof_frente_link con abanico de 85 x 25 grados (35 x 5 rayos) que colmi_vision/tof_sim
+       reparte en los 3 conos (frente +-12.5, izq 17.5..42.5, der -42.5..-17.5) y publica como sensor_msgs/Range.
+       Un lidar en vez de 3: cada gpu_lidar es un render extra (por CPU aqui); con 3 por robot el RTF bajaba a 0.59. -->
+  <link name="tof_frente_link"/>
+  <joint name="tof_frente_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="tof_frente_link"/>
+    <origin xyz="0.10 0.0 0.073" rpy="0 0 0.0"/>
+  </joint>
+  <link name="tof_izq_link"/>
+  <joint name="tof_izq_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="tof_izq_link"/>
+    <origin xyz="0.10 0.045 0.073" rpy="0 0 0.5236"/>
+  </joint>
+  <link name="tof_der_link"/>
+  <joint name="tof_der_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="tof_der_link"/>
+    <origin xyz="0.10 -0.045 0.073" rpy="0 0 -0.5236"/>
+  </joint>
+  <gazebo reference="tof_frente_link">
+    <sensor name="tof_abanico" type="gpu_lidar">
+      <update_rate>30</update_rate>
+      <topic>tof/scan</topic>
+      <gz_frame_id>tof_frente_link</gz_frame_id>
+      <lidar>
+        <scan>
+          <horizontal><samples>35</samples><resolution>1</resolution><min_angle>-0.742</min_angle><max_angle>0.742</max_angle></horizontal>
+          <vertical><samples>5</samples><resolution>1</resolution><min_angle>-0.218</min_angle><max_angle>0.218</max_angle></vertical>
+        </scan>
+        <range><min>0.03</min><max>2.0</max><resolution>0.001</resolution></range>
+        <noise><type>gaussian</type><mean>0.0</mean><stddev>0.01</stddev></noise>
+      </lidar>
+      <always_on>1</always_on>
+    </sensor>
+  </gazebo>
+
+  <!-- ================= RUEDAS LOCAS (ESFERAS DE 3 CM DE DIÁMETRO) ================= -->
+
+  <!-- 1. RUEDA LOCA DELANTERA -->
+  <joint name="caster_front_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_front_link"/>
+    <origin xyz="0.07 0.0 -0.015" rpy="0 0 0"/>
+  </joint>
+
+  <link name="caster_front_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.02"/>
+      <inertia ixx="0.0000018" ixy="0.0" ixz="0.0" iyy="0.0000018" iyz="0.0" izz="0.0000018"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.015"/>
+      </geometry>
+      <material name="caster_gray">
+        <color rgba="0.3 0.3 0.3 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.015"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- 2. RUEDA LOCA TRASERA -->
+  <joint name="caster_back_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_back_link"/>
+    <origin xyz="-0.07 0.0 -0.015" rpy="0 0 0"/>
+  </joint>
+
+  <link name="caster_back_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.02"/>
+      <inertia ixx="0.0000018" ixy="0.0" ixz="0.0" iyy="0.0000018" iyz="0.0" izz="0.0000018"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.015"/>
+      </geometry>
+      <material name="caster_gray">
+        <color rgba="0.3 0.3 0.3 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.015"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Fricción CERO para las ruedas locas en Gazebo -->
+  <gazebo reference="caster_front_link">
+    <mu1 value="0.0"/>
+    <mu2 value="0.0"/>
+  </gazebo>
+
+  <gazebo reference="caster_back_link">
+    <mu1 value="0.0"/>
+    <mu2 value="0.0"/>
+  </gazebo>
+  
+  <!-- ================= PLUGINS DE GAZEBO HARMONIC ================= -->
+  <gazebo>
+    <!-- 1. Controlador Diferencial -->
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>wheel_left_joint</left_joint>
+      <right_joint>wheel_right_joint</right_joint>
+      <wheel_separation>0.22</wheel_separation>
+      <wheel_radius>0.03</wheel_radius>
+      <max_linear_acceleration>2.0</max_linear_acceleration>
+      <topic>cmd_vel</topic>
+      <odom_topic>odom</odom_topic>
+      <!-- la TF odom->base_footprint la publica colmi_patrulla/odometria (ruedas + IMU); esta queda sin puentear -->
+      <tf_topic>tf_ruedas</tf_topic>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_footprint</child_frame_id>
+    </plugin>
+
+    <!-- 2. Publicador de estado de articulaciones (Para RViz) -->
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>joint_states</topic>
+      <joint_name>wheel_left_joint</joint_name>
+      <joint_name>wheel_right_joint</joint_name>
+    </plugin>
+
+    <!-- 3. Motor de Sensores y Cámaras -->
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+  </gazebo>
+
+</robot>

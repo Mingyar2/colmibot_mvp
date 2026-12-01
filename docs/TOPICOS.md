@@ -1,0 +1,30 @@
+# Tabla de tópicos — el acuerdo entre los tres
+
+Los nodos no se llaman entre sí: se hablan por **tópicos** de ROS (mensajes con
+nombre). Esta tabla es el contrato: si cada quien respeta nombres y quién
+publica/quien escucha, las tres partes encajan al unirlas sin reescribir nada.
+
+**Reglas:**
+
+- Si alguien necesita cambiar un tópico, lo avisa al equipo y **se cambia aquí primero**.
+- `<robot>` es `robot1` o `robot2`. Papeles fijos en el MVP: robot1 = pasillo
+  principal, robot2 = pasillos secundarios.
+
+| Tópico | Publica | Escucha | Para qué |
+|---|---|---|---|
+| `/<robot>/nav/orden` | coordinador (Mingyar) | navegador (Fernando) | a dónde ir, pausa, reanudar, detener |
+| `/<robot>/nav/estado` | navegador (Fernando) | coordinador (Mingyar) | dónde va el robot y si llegó |
+| `/<robot>/guardian/estado` | guardián (Victor) | coordinador (Mingyar) | si el robot está frenado y por qué |
+| `/<robot>/vision/detecciones`, `/<robot>/vision/objetos` | detector (Victor) | guardián (Victor), coordinador (Mingyar) | qué ve la cámara |
+| velocidades: navegador → guardián → robot | navegador (Fernando) | guardián (Victor) | el guardián deja pasar o frena |
+| `/tablero/estado` | coordinador (Mingyar) | tablero (Victor) | lo que se dibuja en la página |
+| `/tablero/orden` | tablero (Victor) | coordinador (Mingyar) | botones del operador |
+
+Órdenes del tablero que entran en el MVP: `iniciar`, `detener`, `base` y
+`descartar` (el botón "continuar" del operador).
+
+---
+
+> **Estado:** propuesta inicial del equipo. La tabla se considera
+> **activa** cuando los tres la confirmen "de acuerdo".
+> Nadie programa contra esta tabla antes de eso.
