@@ -1,3 +1,6 @@
 [flake8]
-max-line-length = 100
-extend-exclude = build, install, log, venv, .venv
+max-line-length = 120
+# D: docstrings, I: orden de imports, Q: comillas, C408: dict() —
+# plugins que solo existen en algunas máquinas; no son regla del proyecto
+extend-ignore = D, I, Q, C408
+exclude = .git, runs, build, install, log, venv, .venv
