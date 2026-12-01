@@ -1,0 +1,69 @@
+# GENERADO por tools/generadores/generar_laboratorio.py (no editar a mano). Coordenadas del MUNDO (.sdf).
+# Escala REAL (guia de medidas 2026-11-24): MEDIDAS en generar_laboratorio.py.
+marco: world
+validez_revision_s: 60
+# plano para el tablero web (muros, pisos y muebles en coordenadas del mundo), junto a este archivo
+plano: laboratorio_plano.json
+# roles: que PRIORIDAD revisa cada robot (1 = pasillo principal, 2 = secundarios). Reasignar aqui.
+roles:
+  robot1: 1
+  robot2: 2
+base:
+  aruco: 0
+  puerta_x: 1.5
+  robot1: {x: 0.0, y: 0.0, yaw: 0.0}
+  robot2: {x: 0.0, y: -1.069, yaw: 0.0}
+pasillo_principal:
+  prioridad: 1
+  y_eje: 1.262
+  x_ini: 0.0
+  x_fin: 20.247
+  ancho_vehicular: 1.1
+  tramos:
+    - {id: P1, x0: 0.0, x1: 9.31}
+    - {id: P2, x0: 9.31, x1: 20.247}
+cruces:
+  - {id: J1, x: 9.31, y: 1.262, secundario: S1, aruco_oeste: 2, aruco_este: 3}
+  - {id: J3, x: 9.31, y: 1.262, secundario: S3, aruco_oeste: 6, aruco_este: 7}
+# carriles del principal por sentido (y del mundo): al este por el norte, al oeste por el sur
+carriles: {este: 1.455, oeste: 1.07}
+# lineas guia (cinta al centro de cada ruta): x0 y0 x1 y1 en el mundo; color blanca/negra
+lineas_guia:
+  - {x0: 1.5, y0: 1.262, x1: 19.647, y1: 1.262, color: blanca}
+  - {x0: 9.31, y0: 2.012, x1: 9.31, y1: 30.456, color: negra}
+  - {x0: 9.31, y0: -4.386, x1: 9.31, y1: 0.512, color: negra}
+# ArUco DICT_4X4_50, lado 0.20 m. Pose del MODELO: el marcador mira hacia +X del modelo girado yaw.
+aruco_lado_m: 0.20
+arucos:
+  - {id: 2, x: 7.525, y: 2.05, z: 0.42, yaw: 3.1416}
+  - {id: 3, x: 7.635, y: 2.05, z: 0.42, yaw: 0.0000}
+  - {id: 21, x: 7.58, y: 2.105, z: 0.8, yaw: 1.5708}
+  - {id: 31, x: 8.596, y: 36.634, z: 0.42, yaw: -1.5708}
+  - {id: 6, x: 7.525, y: 0.475, z: 0.42, yaw: 3.1416}
+  - {id: 7, x: 7.635, y: 0.475, z: 0.42, yaw: 0.0000}
+  - {id: 23, x: 7.58, y: 0.42, z: 0.8, yaw: -1.5708}
+  - {id: 33, x: 9.31, y: -4.956, z: 0.42, yaw: 1.5708}
+  - {id: 38, x: -1.267, y: 15.302, z: 0.42, yaw: 0.0000}
+  - {id: 39, x: -0.537, y: 20.475, z: 0.42, yaw: 0.0000}
+  - {id: 40, x: 19.606, y: 25.413, z: 0.42, yaw: 3.1416}
+  - {id: 41, x: 19.606, y: 30.409, z: 0.42, yaw: 3.1416}
+  - {id: 42, x: 19.606, y: 32.114, z: 0.42, yaw: 3.1416}
+  - {id: 43, x: -1.267, y: 31.291, z: 0.42, yaw: 0.0000}
+  - {id: 44, x: 7.883, y: 21.768, z: 0.42, yaw: 0.0000}
+  - {id: 45, x: 10.738, y: 21.768, z: 0.42, yaw: 3.1416}
+  - {id: 46, x: 7.883, y: 27.764, z: 0.42, yaw: 0.0000}
+  - {id: 47, x: 10.874, y: 28.352, z: 0.42, yaw: 3.1416}
+  - {id: 48, x: 12.449, y: 15.713, z: 0.42, yaw: 3.1416}
+  - {id: 49, x: 7.883, y: 30.586, z: 0.42, yaw: 0.0000}
+  - {id: 0, x: -1.269, y: -0.534, z: 0.42, yaw: 0.0}
+secundarios:
+  - {id: S1, prioridad: 2, lado: N, cruce: J1, x: 9.31, ancho: 2.93, y_entrada: 1.812, y_fin: 31.056}
+  - {id: S3, prioridad: 2, lado: S, cruce: J3, x: 9.31, ancho: 2.55, y_entrada: 0.712, y_fin: -4.986}
+# desvios: salones y pasillos laterales que se revisan al recorrer un secundario (recorrido a pie)
+desvios:
+  - {id: cubiculos, nombre: "Pasillo de cubiculos", secundario: S1, tipo: pasillo, entrada: [9.31, 15.302], puerta: null, zona: [-1.234, 14.303, 7.845, 16.242], puntos: [[-0.116, 15.302]]}
+  - {id: salon1, nombre: "Salon 1 (izquierda)", secundario: S1, tipo: salon, entrada: [9.31, 20.651], puerta: [7.714, 20.651], zona: [-1.234, 19.769, 7.582, 26.882], puntos: [[7.714, 20.651], [6.99, 20.475], [0.542, 20.475], [6.99, 20.475], [6.99, 26.236], [0.542, 26.236], [6.99, 26.236], [6.99, 20.475], [7.714, 20.651]]}
+  - {id: salon2, nombre: "Salon 2 (derecha)", secundario: S1, tipo: salon, entrada: [9.31, 20.651], puerta: [10.906, 20.651], zona: [11.038, 19.769, 19.639, 25.883], puntos: [[10.906, 20.651], [11.826, 20.651], [11.826, 25.413], [18.326, 25.413], [18.326, 20.71], [18.326, 25.413], [11.826, 25.413], [11.826, 20.651], [10.906, 20.651]]}
+  - {id: salon_medio, nombre: "Salon de la derecha en medio", secundario: S1, tipo: salon, entrada: [9.31, 26.941], puerta: [10.906, 26.941], zona: [11.038, 26.353, 19.639, 31.232], puntos: [[10.906, 26.941], [11.957, 26.941], [11.957, 30.409], [18.523, 30.409], [18.523, 26.941], [11.957, 26.941], [10.906, 26.941]]}
+  - {id: salon_sup_der, nombre: "Salon de arriba a la derecha", secundario: S1, tipo: salon, entrada: [9.31, 30.586], puerta: [10.212, 31.409], zona: [9.573, 31.467, 19.639, 36.699], puntos: [[10.212, 30.821], [10.212, 32.114], [18.654, 32.114], [18.654, 35.994], [10.775, 35.994], [10.775, 32.114], [10.212, 32.114], [10.212, 30.821]]}
+  - {id: salon3, nombre: "Salon 3 (arriba a la izquierda)", secundario: S1, tipo: salon, entrada: [9.31, 30.586], puerta: [7.714, 32.114], zona: [-1.234, 30.409, 7.582, 36.758], puntos: [[8.596, 31.291], [8.596, 32.114], [7.714, 32.114], [6.793, 31.291], [-0.116, 31.291], [-0.116, 35.171], [6.793, 35.171], [6.793, 31.291], [7.714, 32.114], [8.596, 32.114], [8.596, 31.291]]}
