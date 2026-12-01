@@ -1,0 +1,72 @@
+newmtl crema
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+map_Kd ../materials/textures/muro_crema.jpg
+
+newmtl vidrio
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+map_Kd ../materials/textures/mampara.jpg
+
+newmtl taller
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+map_Kd ../materials/textures/muro_taller.jpg
+
+newmtl piso_pasillo
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+map_Kd ../materials/textures/piso_pasillo.jpg
+
+newmtl plafon
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+map_Kd ../materials/textures/plafon.jpg
+
+newmtl piso_salon
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+map_Kd ../materials/textures/piso_salon.jpg
+
+newmtl techo
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+map_Kd ../materials/textures/techo_concreto.jpg
+
+newmtl piso_taller
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+map_Kd ../materials/textures/piso_taller.jpg
+
