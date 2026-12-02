@@ -50,7 +50,7 @@ def leer_config(context):
         print(f'[colmi_robot] AVISO: colmi_patrulla aun no tiene {", ".join(faltan)}: esos nodos no arrancan')
     c = dict(r=arg('robot'), sim=si('sim'), rutas=arg('rutas'), patrulla=si('patrulla') and hay_patrulla,
              vision=si('vision') and hay_vision, mods=mods,
-             imgsz=o('imgsz', int), python_yolo=arg('python_yolo'),
+             imgsz=o('imgsz', int), entorno=o('entorno', str), python_yolo=arg('python_yolo'),
              lineas=o('lineas', bool), imu=o('imu', bool), v_max=o('v_max', float))
     if arg('x'):
         c['pose'] = (float(arg('x')), float(arg('y')), float(arg('yaw')))
@@ -104,7 +104,7 @@ def nodos_vision(c):
     return [
         Node(package='colmi_vision', executable='detector_yolo', name='detector_yolo', namespace=r,
              output='screen', prefix=c['python_yolo'] or None,
-             parameters=[{'use_sim_time': sim, 'hz_max': 5.0, **opcionales(imgsz=c['imgsz'])}]),
+             parameters=[{'use_sim_time': sim, 'hz_max': 5.0, **opcionales(imgsz=c['imgsz'], entorno=c['entorno'])}]),
         Node(package='colmi_vision', executable='guardian', name='guardian', namespace=r,
              output='screen', parameters=[{'use_sim_time': sim, 'topico_vision': 'vision/objetos'}]),
     ]
@@ -125,6 +125,8 @@ ARGUMENTOS = [
     DeclareLaunchArgument('patrulla', default_value='true', description='localizador ArUco + navegador'),
     DeclareLaunchArgument('vision', default_value='true', description='detector YOLO + guardián'),
     DeclareLaunchArgument('imgsz', default_value='', description='entrada del modelo YOLO (vacío = 320)'),
+    DeclareLaunchArgument('entorno', default_value='', description='modelo YOLO por entorno (vacío = default '
+                          'del nodo; coco = respaldo para el robot real)'),
     DeclareLaunchArgument('python_yolo', default_value='', description='python con onnxruntime (vacío = el del '
                           'sistema)'),
     DeclareLaunchArgument('lineas', default_value='', description='corregir con las líneas guía (vacío = sí)'),

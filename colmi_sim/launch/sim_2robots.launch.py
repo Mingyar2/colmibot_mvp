@@ -73,7 +73,7 @@ def leer_config(context):
                         desc=get_package_share_directory('colmi_description'),  # el robot (URDF)
                         robots=[r.strip() for r in arg('robots').split(',') if r.strip()],
                         vision=si('vision'), patrulla=si('patrulla'), lineas=arg('lineas'), imu=arg('imu'),
-                        imgsz=arg('imgsz'), python_yolo=arg('python_yolo'), demo=si('demo'),
+                        imgsz=arg('imgsz'), entorno=arg('entorno'), python_yolo=arg('python_yolo'), demo=si('demo'),
                         puerto=arg('puerto_web'), v_max=arg('v_max'))
     # DEMO (presentacion): un pedazo del principal, 2 secundarios (uno al sur, donde R2 cruza el carril de R1) y
     # Gazebo SIN ventana (la pantalla es el tablero web). La velocidad la pasa quien lanza la demo (v_max:=0.40).
@@ -141,7 +141,7 @@ def nodos_de_robot(c, r):
     """Lo que corre en el robot r (colmi_robot/robot.launch.py), con la pose de arranque ya calculada."""
     x, y, yaw = c.poses[r]
     return incluir('robot.launch.py', robot=r, rutas=c.rutas, x=x, y=y, yaw=yaw, patrulla=c.patrulla,
-                   vision=c.vision, imgsz=c.imgsz, python_yolo=c.python_yolo,
+                   vision=c.vision, imgsz=c.imgsz, entorno=c.entorno, python_yolo=c.python_yolo,
                    lineas=c.lineas, imu=c.imu, v_max=c.v_max)
 
 
@@ -168,6 +168,8 @@ ARGUMENTOS = [
     DeclareLaunchArgument('lineas', default_value='', description='corregir con las lineas guia (vacio = si)'),
     DeclareLaunchArgument('imu', default_value='', description='giro desde el giroscopio (vacio = si; false = ruedas)'),
     DeclareLaunchArgument('imgsz', default_value='', description='entrada del modelo YOLO (vacio = 320)'),
+    DeclareLaunchArgument('entorno', default_value='', description='modelo YOLO (vacio = default del nodo; '
+                          'coco = respaldo para el robot real)'),
     DeclareLaunchArgument('demo', default_value='false',
                           description='presentacion: principal hasta x=48, S1 y S3, sin ventana de Gazebo '
                                       '(fuerza patrulla y vision)'),
