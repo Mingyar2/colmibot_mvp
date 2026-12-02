@@ -3,19 +3,20 @@
   ros2 launch colmi_robot central.launch.py rutas:=<ruta>/laboratorio_rutas.yaml    # tablero en http://<ip>:8080
 La simulación lo incluye con sim:=true.
 """
-from ament_index_python.packages import PackageNotFoundError, get_package_share_directory
+import importlib.util
+
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
-def paquete_existe(nombre):
-    """True si el paquete está instalado en el workspace (colcon build + source)."""
+def modulo_existe(modulo):
+    """True si el módulo ya está en el paquete instalado: los ejecutables se declaran antes que el código
+    (coordinador llega en M6, tablero_web en V6)."""
     try:
-        get_package_share_directory(nombre)
-        return True
-    except PackageNotFoundError:
+        return importlib.util.find_spec(modulo) is not None
+    except ModuleNotFoundError:
         return False
 
 
@@ -25,10 +26,11 @@ def leer_config(context):
     si = lambda n: arg(n).lower() == 'true'                         # noqa: E731
     o = lambda n, tipo: tipo(arg(n)) if arg(n) else None            # noqa: E731
     robots = [r.strip() for r in arg('robots').split(',') if r.strip()] or None
-    if si('tablero') and not (paquete_existe('colmi_patrulla') and paquete_existe('colmi_tablero')):
-        print('[colmi_robot] AVISO: falta colmi_patrulla o colmi_tablero: sin coordinador ni tablero web')
-    return dict(sim=si('sim'), rutas=arg('rutas'), robots=robots,
-                tablero=si('tablero') and paquete_existe('colmi_patrulla') and paquete_existe('colmi_tablero'),
+    mods = {m: modulo_existe(m) for m in ('colmi_patrulla.coordinador', 'colmi_tablero.tablero_web')}
+    faltan = [m for m, ok in mods.items() if not ok]
+    if si('tablero') and faltan:
+        print(f'[colmi_robot] AVISO: aun no existe {", ".join(faltan)}: sin coordinador ni tablero web')
+    return dict(sim=si('sim'), rutas=arg('rutas'), robots=robots, tablero=si('tablero') and not faltan,
                 secundarios=o('secundarios', str), principal_hasta=o('principal_hasta', float),
                 puerto=o('puerto_web', int))
 
