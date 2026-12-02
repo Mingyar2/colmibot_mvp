@@ -36,12 +36,12 @@ class DetectorYolo(Node):
         super().__init__('detector_yolo')
         p = self.declare_parameter
         modelo = p('modelo', '').value
-        entorno = p('entorno', '').value                    # escolar | industrial | laboratorio | '' (COCO)
+        entorno = p('entorno', 'laboratorio').value or 'laboratorio'   # laboratorio (MVP) | coco (robot real)
         imgsz = p('imgsz', 320).value
         dir_modelos = os.path.join(get_package_share_directory('colmi_vision'), 'modelos')
         if not modelo:
-            modelo = os.path.join(dir_modelos, f'yolo11n_{entorno}_v2_{imgsz}.onnx' if entorno
-                                  else 'yolo11n_coco_416.onnx')
+            modelo = os.path.join(dir_modelos, 'yolo11n_coco_416.onnx' if entorno == 'coco'
+                                  else f'yolo11n_{entorno}_v2_{imgsz}.onnx')
         self.conf_confirmar = p('conf_confirmar', 0.70).value
         self.px_pie = p('px_pie', 1.5).value                # error tipico (px) del borde inferior de la caja YOLO
         self.previos = []                                   # (clase, bbox) del cuadro anterior
