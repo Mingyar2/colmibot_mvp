@@ -4,6 +4,7 @@
 La simulación lo incluye por robot con sim:=true (y pone ella el modelo, los sensores simulados y su TF).
 Falta el driver del ESP32 (motores, ruedas, IMU, TOF): cuando exista, se agrega aquí.
 """
+import importlib.util
 import os
 
 from ament_index_python.packages import PackageNotFoundError, get_package_share_directory
@@ -22,6 +23,15 @@ def paquete_existe(nombre):
         return False
 
 
+def modulo_existe(modulo):
+    """True si el módulo ya está en el paquete instalado: setup.py declara los ejecutables desde F1,
+    pero el código de cada nodo llega después (F3–F5)."""
+    try:
+        return importlib.util.find_spec(modulo) is not None
+    except ModuleNotFoundError:
+        return False
+
+
 def leer_config(context):
     """Argumentos ya resueltos, con su tipo. Los que van vacíos quedan en None (manda el valor del nodo)."""
     arg = lambda n: LaunchConfiguration(n).perform(context)          # noqa: E731
@@ -33,8 +43,13 @@ def leer_config(context):
         print('[colmi_robot] AVISO: colmi_patrulla no esta instalado: sin odometria, localizador ni navegador')
     if si('vision') and not hay_vision:
         print('[colmi_robot] AVISO: colmi_vision no esta instalado: sin detector ni guardian')
+    mods = {m: hay_patrulla and modulo_existe(f'colmi_patrulla.{m}')
+            for m in ('odometria', 'localizador_aruco', 'navegador')}
+    faltan = [m for m, ok in mods.items() if hay_patrulla and not ok]
+    if faltan:
+        print(f'[colmi_robot] AVISO: colmi_patrulla aun no tiene {", ".join(faltan)}: esos nodos no arrancan')
     c = dict(r=arg('robot'), sim=si('sim'), rutas=arg('rutas'), patrulla=si('patrulla') and hay_patrulla,
-             vision=si('vision') and hay_vision, hay_patrulla=hay_patrulla,
+             vision=si('vision') and hay_vision, mods=mods,
              imgsz=o('imgsz', int), python_yolo=arg('python_yolo'),
              lineas=o('lineas', bool), imu=o('imu', bool), v_max=o('v_max', float))
     if arg('x'):
@@ -58,7 +73,7 @@ def nodos_base(c):
         urdf = os.path.join(get_package_share_directory('colmi_description'), 'urdf', 'colmibot.urdf')
         nodos.append(Node(package='robot_state_publisher', executable='robot_state_publisher', namespace=r,
                           parameters=[{'robot_description': open(urdf).read(), 'frame_prefix': f'{r}/'}]))
-    if c['hay_patrulla']:
+    if c['mods']['odometria']:
         nodos.append(Node(package='colmi_patrulla', executable='odometria', name='odometria', namespace=r,
                           parameters=[{'use_sim_time': c['sim'], **opcionales(usar_imu=c['imu'])}]))
     return nodos
@@ -67,7 +82,7 @@ def nodos_base(c):
 def nodos_patrulla(c):
     """Con patrulla: localizador ArUco (publica world -> <r>/odom) y navegador. Sin ella, una TF fija."""
     r, (x, y, yaw), sim = c['r'], c['pose'], c['sim']
-    if not c['patrulla']:
+    if not (c['patrulla'] and c['mods']['localizador_aruco'] and c['mods']['navegador']):
         return [Node(package='tf2_ros', executable='static_transform_publisher', name=f'world_a_{r}_odom',
                      arguments=['--x', str(x), '--y', str(y), '--yaw', str(yaw),
                                 '--frame-id', 'world', '--child-frame-id', f'{r}/odom'])]
