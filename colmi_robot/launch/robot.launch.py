@@ -45,9 +45,14 @@ def leer_config(context):
         print('[colmi_robot] AVISO: colmi_vision no esta instalado: sin detector ni guardian')
     mods = {m: hay_patrulla and modulo_existe(f'colmi_patrulla.{m}')
             for m in ('odometria', 'localizador_aruco', 'navegador')}
-    faltan = [m for m, ok in mods.items() if hay_patrulla and not ok]
+    mods.update({m: hay_vision and modulo_existe(f'colmi_vision.{m}')
+                 for m in ('detector_yolo', 'guardian')})
+    faltan = [m for m in ('odometria', 'localizador_aruco', 'navegador') if hay_patrulla and not mods[m]]
+    faltan_v = [m for m in ('detector_yolo', 'guardian') if hay_vision and not mods[m]]
     if faltan:
         print(f'[colmi_robot] AVISO: colmi_patrulla aun no tiene {", ".join(faltan)}: esos nodos no arrancan')
+    if faltan_v:
+        print(f'[colmi_robot] AVISO: colmi_vision aun no tiene {", ".join(faltan_v)}: esos nodos no arrancan')
     c = dict(r=arg('robot'), sim=si('sim'), rutas=arg('rutas'), patrulla=si('patrulla') and hay_patrulla,
              vision=si('vision') and hay_vision, mods=mods,
              imgsz=o('imgsz', int), entorno=o('entorno', str), python_yolo=arg('python_yolo'),
@@ -86,28 +91,32 @@ def nodos_patrulla(c):
         return [Node(package='tf2_ros', executable='static_transform_publisher', name=f'world_a_{r}_odom',
                      arguments=['--x', str(x), '--y', str(y), '--yaw', str(yaw),
                                 '--frame-id', 'world', '--child-frame-id', f'{r}/odom'])]
+    salida = 'cmd_vel_entrada' if c['vision'] and c['mods']['guardian'] else 'cmd_vel'
     return [
         Node(package='colmi_patrulla', executable='localizador_aruco', name='localizador_aruco', namespace=r,
              output='screen', parameters=[{'use_sim_time': sim, 'rutas': c['rutas'], 'x': x, 'y': y, 'yaw': yaw,
                                            **opcionales(usar_lineas=c['lineas'])}]),
         Node(package='colmi_patrulla', executable='navegador', name='navegador', namespace=r, output='screen',
              parameters=[{'use_sim_time': sim, 'rutas': c['rutas'], **opcionales(v_max=c['v_max']),
-                          'salida': 'cmd_vel_entrada' if c['vision'] else 'cmd_vel'}]),
+                          'salida': salida}]),
     ]
 
 
 def nodos_vision(c):
-    """Detector YOLO y guardián que frena con visión + TOF."""
+    """Detector YOLO y guardián que frena con visión + TOF. Solo los módulos que ya existen."""
     if not c['vision']:
         return []
     r, sim = c['r'], c['sim']
-    return [
-        Node(package='colmi_vision', executable='detector_yolo', name='detector_yolo', namespace=r,
-             output='screen', prefix=c['python_yolo'] or None,
-             parameters=[{'use_sim_time': sim, 'hz_max': 5.0, **opcionales(imgsz=c['imgsz'], entorno=c['entorno'])}]),
-        Node(package='colmi_vision', executable='guardian', name='guardian', namespace=r,
-             output='screen', parameters=[{'use_sim_time': sim, 'topico_vision': 'vision/objetos'}]),
-    ]
+    nodos = []
+    if c['mods']['detector_yolo']:
+        nodos.append(Node(package='colmi_vision', executable='detector_yolo', name='detector_yolo', namespace=r,
+                          output='screen', prefix=c['python_yolo'] or None,
+                          parameters=[{'use_sim_time': sim, 'hz_max': 5.0,
+                                       **opcionales(imgsz=c['imgsz'], entorno=c['entorno'])}]))
+    if c['mods']['guardian']:
+        nodos.append(Node(package='colmi_vision', executable='guardian', name='guardian', namespace=r,
+                          output='screen', parameters=[{'use_sim_time': sim, 'topico_vision': 'vision/objetos'}]))
+    return nodos
 
 
 def lanzar(context):
