@@ -23,7 +23,7 @@ van con su medida.
 
 ```bash
 ros2 launch colmi_sim sim_2robots.launch.py patrulla:=true vision:=true python_yolo:=$PWD/colmi_vision/venv/bin/python
-ros2 launch colmi_sim sim_2robots.launch.py demo:=true   # lo que usa tools/demo/demo.sh
+ros2 launch colmi_sim sim_2robots.launch.py demo:=true   # presentación
 ```
 Argumentos útiles: `gui:=false`, `puerto_web:=8080`, `tablero:=false` (sin coordinador ni web),
 `robots:=robot1` (un solo robot).

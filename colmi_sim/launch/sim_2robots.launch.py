@@ -7,7 +7,7 @@ central.launch.py, con sim:=true.
   ros2 launch colmi_sim sim_2robots.launch.py                                # laboratorio, 2 robots
   ros2 launch colmi_sim sim_2robots.launch.py vision:=true                   # + detector YOLO y guardian
   ros2 launch colmi_sim sim_2robots.launch.py patrulla:=true vision:=true    # + localizador ArUco y navegador
-  ros2 launch colmi_sim sim_2robots.launch.py demo:=true                     # presentacion (tools/demo/demo.sh)
+  ros2 launch colmi_sim sim_2robots.launch.py demo:=true                     # presentacion
 
 Por robot <r>:
   Gazebo:  /<r>/cmd_vel  /<r>/odom (ruedas)  /<r>/imu  /<r>/tof/scan  /<r>/joint_states  /<r>/camera/image_raw ...
