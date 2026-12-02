@@ -15,7 +15,7 @@ publica/quien escucha, las tres partes encajan al unirlas sin reescribir nada.
 | `/<robot>/nav/orden` | coordinador (Mingyar) | navegador (Fernando) | a dónde ir, pausa, reanudar, detener |
 | `/<robot>/nav/estado` | navegador (Fernando) | coordinador (Mingyar) | dónde va el robot y si llegó |
 | `/<robot>/guardian/estado` | guardián (Victor) | coordinador (Mingyar) | si el robot está frenado y por qué |
-| `/<robot>/vision/detecciones`, `/<robot>/vision/objetos` | detector (Victor) | guardián (Victor), coordinador (Mingyar) | qué ve la cámara |
+| `/<robot>/vision/objetos` | detector (Victor) | guardián (Victor), coordinador (Mingyar) | qué ve la cámara (JSON; `distancia_m` es cota superior cuando `pie_visible=false`) |
 | velocidades: navegador → guardián → robot | navegador (Fernando) | guardián (Victor) | el guardián deja pasar o frena |
 | `/tablero/estado` | coordinador (Mingyar) | tablero (Victor) | lo que se dibuja en la página |
 | `/tablero/orden` | tablero (Victor) | coordinador (Mingyar) | botones del operador |
