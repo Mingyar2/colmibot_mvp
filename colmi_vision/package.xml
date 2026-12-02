@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>colmi_vision</name>
+  <version>0.0.0</version>
+  <description>Vision del COLMIBOT: detector YOLO (ONNX) y guardian que frena con camara y TOF</description>
+  <maintainer email="mingyarmedellin1998@gmail.com">mingyar-rm</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>cv_bridge</depend>
+  <depend>geometry_msgs</depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <!-- detector_yolo usa onnxruntime (CPU): no tiene paquete de sistema; viene en el venv de colmi_vision
+       (requirements.txt y crear_venv.sh). Sin onnxruntime intenta cv2.dnn, que con el OpenCV de apt no carga YOLO11. -->
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
