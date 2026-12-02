@@ -1,0 +1,6 @@
+# Entorno del detector YOLO (python_yolo:= en los launch). Lo crea colmi_vision/crear_venv.sh.
+# Solo para EJECUTAR el modelo .onnx en CPU; entrenar (torch, ultralytics) no entra al MVP.
+# numpy y OpenCV NO se instalan aquí: se usan los del sistema (numpy 1.26, OpenCV 4.6), los mismos que
+# cv_bridge/rclpy; numpy 2 los rompe.
+onnxruntime==1.32.0
+numpy<2
