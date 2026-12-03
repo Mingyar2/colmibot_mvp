@@ -53,15 +53,20 @@ permite, para que el robot pueda salir.
 | `LIBRE` | nada estorba | lo que pida el navegador |
 | `REDUCIENDO` | algo en el camino a menos de 1 m (cámara), o un TOF lo ve cerca (60 cm de frente, 35 cm de lado) | más lento entre más cerca |
 | `DETENIDO` | a menos de 0.5 m (cámara), o un TOF a menos de 25 cm de frente / 20 cm de lado | 0 |
-| `SIN VISION` | el detector deja de publicar | 0 (por seguridad) |
-| `SIN TOF` | un TOF que ya publicaba deja de hacerlo | 0 (por seguridad) |
+| `SIN VISION` | el detector deja de publicar, o manda algo que no se entiende (JSON dañado, distancia `NaN`, vacía o negativa) | 0 (por seguridad) |
+| `SIN TOF` | alguno de los tres TOF no ha publicado desde el arranque, dejó de publicar o manda una lectura inválida (`NaN` o negativa; `+inf` sí vale: no hay nada enfrente) | 0 (por seguridad) |
 
 El mensaje es texto: `ESTADO: detalle`, p. ej. `DETENIDO: obstaculo en el camino a 0.54 m`. Se repite cada segundo.
 
 - **La cámara puede equivocarse:** lo que ve a menos de 1 m solo cuenta si algún TOF también ve algo a esa distancia
-  (con 40 cm de margen). Si el robot no tiene TOF, manda la cámara sola.
+  (con 40 cm de margen).
+- **Un dato malo no lo tumba:** se queda en `SIN VISION` o `SIN TOF` y sigue en cuanto vuelven a llegar datos buenos.
 - **Si el navegador se calla** más de 1 s, el guardián manda alto en lugar de repetir la última velocidad.
 - **Al cerrarlo** (Ctrl+C o `kill`) manda alto, para que el robot no siga con la última velocidad.
+
+**Cambio respecto a v2.0:** allá el guardián escuchaba `vision/detecciones`; aquí escucha `vision/objetos`, que es
+lo que publica `detector_yolo` (tabla de tópicos, `docs/TOPICOS.md`). También se volvió más estricto: en v2.0, un TOF
+que todavía no publicaba no frenaba, y un JSON dañado de visión tiraba el nodo.
 
 Probarlo sin navegador (con la simulación corriendo y `vision:=true`):
 ```bash

@@ -37,13 +37,14 @@ class Guardian(Node):
         self.t_cmd = None
         self.avisado_sin_cmd = False
         self.avisado_sin_confirmar = False
-        self.tof = {}                     # nombre -> (distancia, hora)
+        self.tof = {}                     # nombre -> (distancia, hora); se exigen los tres desde el arranque
         for n in self.tof_limites:
             self.create_subscription(Range, f'tof/{n}', lambda m, n=n: self.on_tof(n, m), 10)
 
         self.ultimo_cmd = None
         self.mas_cercano = None          # distancia del obstaculo mas cercano en el camino
         self.t_vision = None             # hora del ultimo mensaje de vision
+        self.vision_invalida = None      # por que el ultimo mensaje de vision no sirve (None = sirve)
         self.estado = None
 
         self.create_subscription(Twist, 'cmd_vel_entrada', self.on_cmd, 10)
@@ -70,33 +71,56 @@ class Guardian(Node):
     def on_tof(self, n, msg):
         self.tof[n] = (msg.range, self.get_clock().now())
 
-    def factor_tof(self, ahora):
-        """(factor 0..1, detalle) segun los TOF. 0 = alto."""
-        factor, detalle = 1.0, ''
-        for n, (alto, reduce) in self.tof_limites.items():
+    def falla_tof(self, ahora):
+        """Por que no se puede confiar en los TOF (None si los tres estan bien).
+
+        Se exigen los tres: uno que no ha publicado desde el arranque, que dejo de publicar o que manda una
+        lectura invalida (NaN, negativa o -inf) bloquea el avance. +inf es valido: no hay nada enfrente.
+        """
+        for n in self.tof_limites:
             if n not in self.tof:
-                continue
+                return f'{n} no ha publicado'
             r, t = self.tof[n]
             if (ahora - t).nanoseconds * 1e-9 > self.timeout_tof:
-                return 0.0, f'SIN TOF {n}'
-            if not math.isfinite(r) or r >= reduce:
+                return f'{n} dejo de publicar'
+            if math.isnan(r) or r < 0:
+                return f'{n} lectura invalida ({r})'
+        return None
+
+    def factor_tof(self):
+        """(factor 0..1, detalle) segun los TOF, ya revisados con falla_tof. 0 = alto."""
+        factor, detalle = 1.0, ''
+        for n, (alto, reduce) in self.tof_limites.items():
+            r = self.tof[n][0]
+            if r >= reduce:
                 continue
             f = max(0.0, (r - alto) / (reduce - alto))
             if f < factor:
                 factor, detalle = f, f'TOF {n} a {r:.2f} m'
         return factor, detalle
 
-    def tof_confirma(self, d, ahora):
-        """True si algun TOF vivo ve algo a <= d + margen (o si el robot no tiene TOF: la vision manda sola)."""
-        vivos = [(r, t) for r, t in self.tof.values() if (ahora - t).nanoseconds * 1e-9 <= self.timeout_tof]
-        if not vivos:
-            return True
-        return any(math.isfinite(r) and r <= d + self.margen_confirmar for r, _ in vivos)
+    def tof_confirma(self, d):
+        """True si algun TOF ve algo a <= d + margen (los tres ya estan revisados con falla_tof)."""
+        return any(r <= d + self.margen_confirmar for r, _ in self.tof.values())
 
     def on_det(self, msg):
+        """Un mensaje que no se entiende no tira el nodo: bloquea el avance hasta que llegue uno valido."""
         self.t_vision = self.get_clock().now()
-        en_camino = [d['distancia_m'] for d in json.loads(msg.data)
-                     if d.get('confirmada') and d.get('en_camino')]
+        try:
+            objetos = json.loads(msg.data)
+            if not isinstance(objetos, list) or not all(isinstance(o, dict) for o in objetos):
+                raise ValueError('no es una lista de objetos')
+            en_camino = [o.get('distancia_m') for o in objetos if o.get('confirmada') and o.get('en_camino')]
+            if not all(isinstance(d, (int, float)) and not isinstance(d, bool) and math.isfinite(d) and d >= 0
+                       for d in en_camino):
+                raise ValueError(f'distancia invalida en {en_camino}')
+        except ValueError as e:     # json.JSONDecodeError tambien es ValueError
+            if self.vision_invalida is None:
+                self.get_logger().warn(f'vision/objetos invalido, avance bloqueado: {e}')
+            self.vision_invalida = str(e)
+            self.mas_cercano = None
+            return
+        self.vision_invalida = None
         self.mas_cercano = min(en_camino) if en_camino else None
 
     def cambiar_estado(self, nuevo, detalle=''):
@@ -144,16 +168,20 @@ class Guardian(Node):
                        (ahora - self.t_vision).nanoseconds * 1e-9 < self.timeout_vision)
         d = self.mas_cercano
 
-        f_tof, det_tof = self.factor_tof(ahora)
+        falla_tof = self.falla_tof(ahora)
         if not vision_viva:
             factor = 0.0
             self.cambiar_estado('SIN VISION', 'no llegan detecciones, avance bloqueado')
-        elif det_tof.startswith('SIN TOF'):
+        elif self.vision_invalida is not None:
             factor = 0.0
-            self.cambiar_estado('SIN TOF', f'{det_tof[8:]} no publica, avance bloqueado')
+            self.cambiar_estado('SIN VISION', 'datos invalidos de vision, avance bloqueado')
+        elif falla_tof:
+            factor = 0.0
+            self.cambiar_estado('SIN TOF', f'{falla_tof}, avance bloqueado')
         else:
+            f_tof, det_tof = self.factor_tof()
             factor, detalle = 1.0, ''
-            if d is not None and d < self.distancia_alerta and not self.tof_confirma(d, ahora):
+            if d is not None and d < self.distancia_alerta and not self.tof_confirma(d):
                 # La camara (YOLO) puede ALUCINAR: medido 2026-11-18, "carrito 74 %" con una caja de todo el ancho
                 # sobre el piso frente a un muro, persistente -> el robot se quedaba detenido para siempre con los
                 # TOF en inf. Cerca (< distancia_alerta) los TOF cubren el frente: si ninguno ve algo a esa
