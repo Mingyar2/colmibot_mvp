@@ -3,10 +3,11 @@
 Dueño: **Fernando**, salvo `coordinador.py`, que es de **Mingyar** (M6–M8). Contrato de tópicos:
 [docs/TOPICOS.md](../docs/TOPICOS.md).
 
-## Estado: F1, esqueleto del paquete
+## Estado: F1 (esqueleto) y F2 (rutas del plano)
 
-Este paquete solo trae, por ahora, el empaquetado `ament_python` y `geometria.py` con su prueba. Los nodos llegan
-en sus propios commits del plan del MVP:
+Este paquete trae, por ahora, el empaquetado `ament_python`, `geometria.py` y `rutas.py` (clase `Grafo`, que lee
+`<lugar>_rutas.yaml` y devuelve listas de puntos), con sus pruebas. Los nodos llegan en sus propios commits del plan
+del MVP:
 
 | Ejecutable (`setup.py`) | Módulo | Llega en | Dueño |
 |---|---|---|---|
@@ -35,8 +36,11 @@ código ejecutable ni las pruebas.
 | `setup.cfg`, `resource/colmi_patrulla` | tal cual | `colmi_patrulla/`, introducidos en `f0cb01b` |
 | `setup.py` | sin el ejecutable `enlace`; con `tests_require=['pytest']`, que es lo que hace a `colcon test` usar pytest; con docstring y una línea entre grupos de imports | `colmi_patrulla/setup.py` |
 | `package.xml` | con `<test_depend>python3-pytest</test_depend>`, que declara la dependencia de prueba para rosdep | `colmi_patrulla/package.xml` |
+| `colmi_patrulla/rutas.py` | sin los desvíos a salones: `Grafo` ya no lee la clave `desvios` del YAML (queda `desvios = {}`) y `recorrido_secundario(sid)` pierde `saltar_hasta`; las demás rutas, firmas y constantes, tal cual, sin cambios de estilo (pasa el `.flake8` del repo, que ignora D, I y Q). Diferencia visible: en `laboratorio_rutas.yaml`, S1 va al fondo y regresa sin entrar a cubículos ni salones | `colmi_patrulla/colmi_patrulla/` (blob `9116c1e`); introducido en `f0cb01b`, desvíos en `a4e9a33`, salida de la base en `91fb916` |
+| `test/test_salida_base.py` | tal cual (blob `55048e1`) | `colmi_patrulla/test/`, introducido en `91fb916` |
 
-Las dependencias del `package.xml` son las de v2.0. F1 solo usa `math`. Las demás las usan los nodos de F2–F5 y M6.
+Las dependencias del `package.xml` son las de v2.0. F1 solo usa `math` y F2 añade `yaml` (`python3-yaml`, ya
+declarado). Las demás las usan los nodos de F3–F5 y M6. `test_desvios.py` de v2.0 no se incorpora.
 
 ## Pruebas
 
