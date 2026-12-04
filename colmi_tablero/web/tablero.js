@@ -185,4 +185,9 @@ function pintar(){
   if (fe !== firmaEventos){ firmaEventos = fe; pintarEventos(); }
 }
 
-fetch('/mapa').then(r => r.json()).then(m => { MAPA = m; dibujarMapa(); conectar(); });
+// Si el mapa no carga, igual se conecta (robots, alertas y bitácora siguen) y se avisa que hay que recargar.
+fetch('/mapa')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(m => { MAPA = m; dibujarMapa(); })
+  .catch(() => avisar('No se pudo cargar el mapa. Recarga la página para intentar de nuevo.', true))
+  .finally(conectar);

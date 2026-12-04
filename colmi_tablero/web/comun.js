@@ -6,10 +6,11 @@ const $ = id => document.getElementById(id);
 // Botones: el servidor solo acepta iniciar, detener, base y descartar (este con el id como número).
 // Si rechaza la orden o no responde, se avisa en la página en vez de perderla en silencio.
 let tAviso = null;
-function avisar(texto){
+function avisar(texto, fijo){              // fijo: se queda hasta recargar la página
   const a = $('aviso');
   a.textContent = texto; a.hidden = false;
-  clearTimeout(tAviso); tAviso = setTimeout(() => { a.hidden = true; }, 6000);
+  clearTimeout(tAviso);
+  if (!fijo) tAviso = setTimeout(() => { a.hidden = true; }, 6000);
 }
 async function orden(o){
   try{
