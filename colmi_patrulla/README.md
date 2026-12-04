@@ -20,6 +20,7 @@ llegan en sus propios commits del plan del MVP:
 Los cuatro ejecutables ya están declarados en `setup.py`, así que `colcon build` instala sus lanzadores. **Hasta que
 llegue su módulo, `ros2 run colmi_patrulla <ejecutable>` falla con `ModuleNotFoundError`.** No hay módulos de relleno.
 Para añadir un nodo basta crear su archivo con una función `main(args=None)`: no hace falta tocar `setup.py`.
+Desde F3, `odometria` ya tiene su módulo.
 
 ## Procedencia
 
@@ -32,6 +33,7 @@ código ejecutable ni las pruebas.
 | Archivo | Estado | Origen en v2.0 |
 |---|---|---|
 | `colmi_patrulla/geometria.py` | código tal cual; el docstring de `yaw_de` se partió para caber en 100 columnas | `colmi_patrulla/colmi_patrulla/`, introducido en `7e7e92e` |
+| `colmi_patrulla/odometria.py` | tal cual, byte a byte (blob `52aa43a`, 124 líneas), sin cambios de estilo (pasa el `.flake8` del repo, que ignora D, I y Q). Usa `rclpy`, `tf2_ros`, `geometry_msgs`, `nav_msgs`, `sensor_msgs` y `std_msgs`, ya declarados en `package.xml`. Su docstring remite a la sección "Por qué así" del README de v2.0, que este README no trae | `colmi_patrulla/colmi_patrulla/`; introducido en `f0cb01b`, docstring abreviado y una línea partida en `3ceb327` |
 | `test/test_geometria.py` | pruebas tal cual; con docstring de módulo y de cada prueba | `colmi_patrulla/test/`, introducido en `7e7e92e` |
 | `colmi_patrulla/__init__.py` | con docstring de paquete (en v2.0 estaba vacío) | `colmi_patrulla/`, introducido en `f0cb01b` |
 | `setup.cfg`, `resource/colmi_patrulla` | tal cual | `colmi_patrulla/`, introducidos en `f0cb01b` |
