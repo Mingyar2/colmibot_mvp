@@ -139,7 +139,9 @@ function pintarRobots(){
 const TIPOS = {obstruccion:'Obstrucción — robot detenido', obstruccion_vista:'Obstrucción vista', aviso:'Aviso (fondo del pasillo)'};
 function pintarAlertas(){
   const cont = $('alertas');
-  const lista = (T.alertas || []).slice(0, 12);
+  // arriba de todo para que el operador las vea sin bajar: primero las activas, luego las últimas 3 resueltas
+  const todas = T.alertas || [];
+  const lista = todas.filter(a => a.estado !== 'resuelta').concat(todas.filter(a => a.estado === 'resuelta').slice(0, 3));
   if (!lista.length){ cont.innerHTML = '<div class="vacio">Sin alertas.</div>'; return; }
   cont.innerHTML = '';
   lista.forEach(a => {

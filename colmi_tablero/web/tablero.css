@@ -32,7 +32,7 @@ section h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var
 #video{width:100%;aspect-ratio:4/3;background:#000;border-radius:6px;display:block;object-fit:contain}
 .fila{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .tenue{color:var(--tenue);font-size:12px}
-.alertas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.alertas{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .alerta{display:flex;gap:10px;background:var(--panel2);border:1px solid var(--linea);border-left:4px solid var(--obstruido);border-radius:6px;padding:8px}
 .alerta.aviso{border-left-color:var(--vencida)} .alerta.resuelta{opacity:.55;border-left-color:var(--desconocido)}
 .alerta img{width:120px;height:90px;object-fit:cover;border-radius:4px;background:#000;cursor:zoom-in;flex:none}
