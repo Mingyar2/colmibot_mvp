@@ -175,7 +175,7 @@ class Manejador(BaseHTTPRequestHandler):
         tipos = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
                  '.css': 'text/css; charset=utf-8'}
         archivo = os.path.join(self.nodo.dir_web, nombre)
-        if not os.path.isfile(archivo):         # la pagina llega despues
+        if not os.path.isfile(archivo):         # falta compilar (colcon build)
             self.no_existe()
             return
         with open(archivo, 'rb') as f:

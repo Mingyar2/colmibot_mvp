@@ -2,10 +2,10 @@
 
 Dueño: **Victor**. Contrato de tópicos: [docs/TOPICOS.md](../docs/TOPICOS.md).
 
-## Estado: solo el servidor (la página llega después)
-
-Por ahora trae el servidor `tablero_web`, que corre en la PC del operador y hace de puente entre ROS y la página.
-La página (`web/`) llega en la siguiente parte; mientras tanto `/` responde 404.
+Trae el servidor `tablero_web`, que corre en la PC del operador y hace de puente entre ROS y la página, y la
+página (`web/`): la planta del laboratorio con el estado de los pasillos y los robots, las alertas con su foto, el
+video de robot1, la bitácora y los botones iniciar, a la base y detener. Cada alerta activa tiene su botón para
+descartarla ("Ya se quitó: continuar" si el robot está detenido). Si el servidor rechaza una orden, la página lo avisa.
 
 | Nodo | Escucha | Publica |
 |---|---|---|
@@ -15,7 +15,7 @@ La página (`web/`) llega en la siguiente parte; mientras tanto `/` responde 404
 
 | Ruta | Qué es |
 |---|---|
-| `GET /` | la página (llega después) |
+| `GET /` | la página (`web/index.html`, con `tablero.js`, `tablero.css` y `comun.js`) |
 | `GET /mapa` | el plano del laboratorio y sus rutas (de `<lugar>_rutas.yaml`), para dibujar el mapa |
 | `GET /eventos` | el `/tablero/estado` del coordinador en vivo, hasta 4 veces por segundo |
 | `GET /video` | el video de la cámara de robot1, solo mientras alguien lo ve |
@@ -29,6 +29,7 @@ Lo arranca `central.launch.py` junto con el coordinador. Solo, desde la raíz de
 ros2 run colmi_tablero tablero_web --ros-args -p rutas:=$PWD/colmi_sim/worlds/laboratorio_rutas.yaml
 curl -X POST localhost:8080/api/orden -d '{"tipo": "iniciar"}'     # sale en /tablero/orden
 ```
+y abrir http://localhost:8080 en el navegador.
 
 ## Qué se quitó del tablero completo
 
