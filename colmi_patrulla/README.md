@@ -3,20 +3,21 @@
 Dueño: **Fernando**, salvo `coordinador.py`, que es de **Mingyar** (M6–M8). Contrato de tópicos:
 [docs/TOPICOS.md](../docs/TOPICOS.md).
 
-## Estado: F1–F3 (rutas y odometría) y M6–M7 (coordinador y plan)
+## Estado: F1–F3 (rutas y odometría) y M6–M8 (coordinador completo del MVP)
 
 Este paquete trae el empaquetado `ament_python`, `geometria.py`, `rutas.py` (clase `Grafo`, que lee
 `<lugar>_rutas.yaml` y devuelve listas de puntos), `odometria.py` y el `coordinador`. Además de recibir el estado de
-navegación, guardián y visión y publicar `/tablero/estado`, el coordinador ya atiende `iniciar`, `detener` y `base`,
-recorre el principal, alterna los secundarios y pide verificar un camino desconocido o vencido. Las alertas llegan en
-M8. Los demás nodos llegan en sus propios commits del plan del MVP:
+navegación, guardián y visión y publicar `/tablero/estado`, el coordinador ya atiende `iniciar`, `detener`, `base` y
+`descartar`, recorre el principal, alterna los secundarios y pide verificar un camino desconocido o vencido. Las
+obstrucciones pausan al robot, crean una alerta con ubicación y foto, y solo se reanudan al despejarse o descartarse.
+Los demás nodos llegan en sus propios commits del plan del MVP:
 
 | Ejecutable (`setup.py`) | Módulo | Llega en | Dueño |
 |---|---|---|---|
 | `odometria` | `colmi_patrulla/odometria.py` | F3 | Fernando |
 | `localizador_aruco` | `colmi_patrulla/localizador_aruco.py` (+ `lineas.py`) | F4 | Fernando |
 | `navegador` | `colmi_patrulla/navegador.py` (+ `rutas.py` de F2) | F5 | Fernando |
-| `coordinador` | `colmi_patrulla/coordinador.py` | M6–M7 ✅; M8 pendiente | Mingyar |
+| `coordinador` | `colmi_patrulla/coordinador.py` | M6–M8 ✅ | Mingyar |
 
 Los cuatro ejecutables ya están declarados en `setup.py`, así que `colcon build` instala sus lanzadores. **Hasta que
 llegue su módulo, `ros2 run colmi_patrulla <ejecutable>` falla con `ModuleNotFoundError`.** No hay módulos de relleno.
@@ -42,13 +43,13 @@ código ejecutable ni las pruebas.
 | `package.xml` | con `<test_depend>python3-pytest</test_depend>`, que declara la dependencia de prueba para rosdep | `colmi_patrulla/package.xml` |
 | `colmi_patrulla/rutas.py` | sin los desvíos a salones: `Grafo` ya no lee la clave `desvios` del YAML (queda `desvios = {}`) y `recorrido_secundario(sid)` pierde `saltar_hasta`; las demás rutas, firmas y constantes, tal cual, sin cambios de estilo (pasa el `.flake8` del repo, que ignora D, I y Q). Diferencia visible: en `laboratorio_rutas.yaml`, S1 va al fondo y regresa sin entrar a cubículos ni salones | `colmi_patrulla/colmi_patrulla/` (blob `9116c1e`); introducido en `f0cb01b`, desvíos en `a4e9a33`, salida de la base en `91fb916` |
 | `test/test_salida_base.py` | tal cual (blob `55048e1`) | `colmi_patrulla/test/`, introducido en `91fb916` |
-| `colmi_patrulla/coordinador.py` | M6–M7 simplificado: conserva conexión, estado del tablero, órdenes, poses, eventos, vueltas al principal, barrido de secundarios y verificación del camino; sin recorridos enseñados, bases con nombre, salones, WiFi, cambio de papeles ni alertas. Las funciones puras del plan y ubicación se adaptaron dentro de este archivo para no adelantar módulos de navegación de F5 | `coordinador.py`, `plan.py` y `lugares.py` de `colmi_patrulla/colmi_patrulla/` en v2.0 |
+| `colmi_patrulla/coordinador.py` | M6–M8 simplificado: conserva conexión, estado del tablero, órdenes, poses, eventos, plan de patrulla, verificación del camino, alertas de obstrucción, fotos y reanudación; sin recorridos enseñados, bases con nombre, salones, WiFi, control manual ni cambio de papeles. Las funciones puras del plan y ubicación se adaptaron dentro de este archivo para no adelantar módulos de navegación de F5 | `coordinador.py`, `plan.py` y `lugares.py` de `colmi_patrulla/colmi_patrulla/` en v2.0 |
 
-Las dependencias del `package.xml` son las de v2.0. F1 solo usa `math`, F2 añade `yaml` (`python3-yaml`, ya
-declarado) y M6 usa `rclpy` y `std_msgs` (ya declarados). Las demás las usan los nodos de F3–F5 y M8.
-`test_desvios.py` de v2.0 no se incorpora. `test_coordinador_base.py` y `test_plan_patrulla.py` son nuevas: usan
-robots falsos por ROS para comprobar el tablero, las vueltas al principal, el barrido S1/S3, el regreso a base y la
-verificación del camino.
+Las dependencias del `package.xml` son las de v2.0. F1 solo usa `math`, F2 añade `yaml`, F3 usa los mensajes de
+odometría e IMU, y M8 usa OpenCV, NumPy y `sensor_msgs/Image` para las fotos; todas estaban ya declaradas.
+`test_desvios.py` de v2.0 no se incorpora. `test_coordinador_base.py`, `test_plan_patrulla.py` y `test_alertas.py`
+son nuevas: usan robots falsos por ROS para comprobar el tablero, el plan, las alertas, el descarte, la reanudación,
+el caso al fondo de un secundario y el guardado real de un JPEG.
 
 ## Pruebas
 

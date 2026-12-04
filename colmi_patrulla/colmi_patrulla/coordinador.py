@@ -5,8 +5,12 @@ import math
 import os
 import time
 
+import cv2
+import numpy as np
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
 from colmi_patrulla.rutas import Grafo, MARGEN_FONDO
@@ -46,6 +50,72 @@ def revisar_camino(celdas, x_ini, celda_m, x, xs, alcance, validez, ahora, permi
 
 def en_principal(grafo, y):
     return grafo.carril['oeste'] - 1.6 <= y <= grafo.carril['este'] + 1.0
+
+
+def secundario_de(grafo, x, y):
+    for sid, secundario in grafo.secundarios.items():
+        ye, yf = float(secundario['y_entrada']), float(secundario['y_fin'])
+        if abs(x - float(secundario['x'])) <= float(secundario['ancho']) / 2 + 0.3 \
+                and min(ye, yf) - 0.3 <= y <= max(ye, yf):
+            return sid
+    return None
+
+
+def donde(grafo, x, y):
+    sid = secundario_de(grafo, x, y)
+    if sid:
+        secundario = grafo.secundarios[sid]
+        metros = abs(y - float(secundario['y_entrada']))
+        fondo = abs(float(secundario['y_fin']) - float(secundario['y_entrada']))
+        return {'pasillo': sid, 'tramo': sid, 'x': round(x, 2), 'y': round(y, 2),
+                'texto': f'pasillo secundario {sid}, a {metros:.1f} m de la entrada (de {fondo:.0f} m), '
+                         f'cruce {secundario["cruce"]}'}
+    tramo = grafo.tramo_de(x)
+    cruce = min(grafo.cruces.values(), key=lambda c: abs(float(c['x']) - x))
+    dx = x - float(cruce['x'])
+    lado = 'este' if dx >= 0 else 'oeste'
+    carril = 'carril este (hacia el fondo)' if y > grafo.carril['oeste'] / 2 + grafo.carril['este'] / 2 \
+        else 'carril oeste (de regreso)'
+    if x < grafo.x_puerta:
+        return {'pasillo': 'base', 'tramo': tramo, 'x': round(x, 2), 'y': round(y, 2),
+                'texto': f'zona de base / entrada del principal ({tramo})'}
+    return {'pasillo': 'principal', 'tramo': tramo, 'x': round(x, 2), 'y': round(y, 2),
+            'texto': f'pasillo principal, tramo {tramo}, {carril}, a {abs(dx):.1f} m al {lado} del cruce '
+                     f'{cruce["id"]}'}
+
+
+def paso_libre(grafo, x, y, ancho, paso_min):
+    sid = secundario_de(grafo, x, y)
+    if sid:
+        secundario = grafo.secundarios[sid]
+        eje, ancho_pasillo, pos = float(secundario['x']), float(secundario['ancho']), x
+    elif en_principal(grafo, y):
+        principal = grafo.g['pasillo_principal']
+        eje = float(principal['y_eje'])
+        ancho_pasillo, pos = float(principal.get('ancho_vehicular', 4.4)), y
+    else:
+        return None
+    if not isinstance(ancho, (int, float)) or not math.isfinite(ancho) or ancho <= 0:
+        return {'ancho_pasillo_m': ancho_pasillo, 'ocupa_m': None, 'paso_m': None, 'cabe': None,
+                'texto': f'pasillo de {ancho_pasillo:.1f} m; ancho del objeto desconocido (solo lo vio el TOF)'}
+    ancho = max(0.1, float(ancho))
+    izq = (pos - ancho / 2) - (eje - ancho_pasillo / 2)
+    der = (eje + ancho_pasillo / 2) - (pos + ancho / 2)
+    paso = max(0.0, izq, der)
+    cabe = paso >= paso_min
+    return {'ancho_pasillo_m': ancho_pasillo, 'ocupa_m': round(ancho, 2), 'paso_m': round(paso, 2), 'cabe': cabe,
+            'texto': f'ocupa ~{ancho:.1f} m de {ancho_pasillo:.1f} m; queda paso de {paso:.1f} m '
+                     f'({"un robot SI cabe" if cabe else "NO cabe un robot: pasillo BLOQUEADO"})'}
+
+
+def paso_junto(pose, lugar):
+    return pose is not None and abs(pose[0] - lugar['x']) <= 0.5 + float(lugar.get('error_m') or 0.0)
+
+
+def deja_paso(celda, alertas):
+    alerta = next((a for a in alertas if a['id'] == celda.get('alerta') and a['estado'] != 'resuelta'), None)
+    return bool(alerta and alerta['tipo'] == 'obstruccion_vista'
+                and (alerta['donde'].get('paso') or {}).get('cabe'))
 
 
 def otro_enfrente(robot, x, y, yaw, poses, dist_max):
@@ -125,6 +195,7 @@ class Coordinador(Node):
         self.pub_orden = {r: self.create_publisher(String, f'/{r}/nav/orden', 10) for r in self.robots}
         self.pub_estado = self.create_publisher(String, '/tablero/estado', 10)
         self.create_subscription(String, '/tablero/orden', self.on_orden_tablero, 10)
+        self.fotos_pendientes = {}
         self.create_timer(0.25, self.ciclo)
         self.create_timer(0.5, self.publicar)
 
@@ -157,12 +228,24 @@ class Coordinador(Node):
     def marcar(self, x0, x1, estado, robot):
         t = self.ahora()
         for i in range(self.idx_celda(min(x0, x1)), self.idx_celda(max(x0, x1)) + 1):
-            self.celdas[i].update(estado=estado, t=t, por=robot)
+            celda = self.celdas[i]
+            alerta = next((a for a in self.alertas if a['id'] == celda.get('alerta')
+                           and a['estado'] != 'resuelta'), None)
+            if estado == 'libre' and celda['estado'] == 'obstruido' and alerta:
+                if alerta['tipo'] == 'obstruccion':
+                    continue
+                if not self.paso_junto(robot, alerta):
+                    continue
+                self.resolver(alerta, f'{robot} paso por ahi y ya no hay nada')
+            celda.update(estado=estado, t=t, por=robot)
             if estado == 'libre':
-                self.celdas[i].pop('alerta', None)
+                celda.pop('alerta', None)
+
+    def paso_junto(self, r, alerta):
+        return paso_junto(self.pose(r), alerta['donde'])
 
     def permite_paso(self, celda):
-        return False
+        return deja_paso(celda, self.alertas)
 
     def otro_cerca(self, r, x, y, yaw):
         return otro_enfrente(r, x, y, yaw, self.poses(), self.dist_robot)
@@ -181,9 +264,13 @@ class Coordinador(Node):
             fuentes += [(f"{d.get('forma', '?')} {d.get('color', '')}".strip(), d)
                         for d in self.r[r]['det'] if isinstance(d, dict) and d.get('confirmada') is True]
         if t - self.r[r]['t_obj'] < 1.0:
-            fuentes += [(f"{d['clase']} (YOLO {100 * d.get('conf', 0):.0f}%)", d)
-                        for d in self.r[r]['obj'] if isinstance(d, dict) and d.get('clase') not in (None, 'robot')
-                        and d.get('tipo', 'movil') == 'movil' and d.get('confirmada', True) is True]
+            for d in self.r[r]['obj']:
+                if not isinstance(d, dict) or d.get('clase') in (None, 'robot') \
+                        or d.get('tipo', 'movil') != 'movil' or d.get('confirmada', True) is not True:
+                    continue
+                conf = d.get('conf', 0)
+                conf = 100 * conf if isinstance(conf, (int, float)) and math.isfinite(conf) else 0
+                fuentes.append((f"{d['clase']} (YOLO {conf:.0f}%)", d))
         cosas = []
         for que, d in fuentes:
             dist = d.get('distancia_m')
@@ -245,6 +332,8 @@ class Coordinador(Node):
             return
         if tipo in ('iniciar', 'detener', 'base'):
             getattr(self, 'orden_' + tipo)()
+        elif tipo == 'descartar':
+            self.orden_descartar(orden)
 
     def orden_iniciar(self):
         self.activa = True
@@ -269,12 +358,23 @@ class Coordinador(Node):
             self.ordenar(r, tipo='base' if a_la_base else 'detener')
         self.evento('Patrulla DETENIDA' + (': regresan a la base' if a_la_base else ''))
 
+    def orden_descartar(self, orden):
+        for alerta in self.alertas:
+            if alerta['id'] == orden.get('id') and alerta['estado'] != 'resuelta':
+                self.resolver(alerta, 'descartada en el tablero')
+                robot = alerta['robot']
+                if alerta['tipo'] == 'obstruccion' and self.r[robot]['tarea'] == 'alerta':
+                    self.ordenar(robot, tipo='reanudar')
+                    self.r[robot]['tarea'] = self.r[robot].pop('tarea_previa', 'mision')
+                return
+
     def ciclo(self):
         t = self.ahora()
         for r in self.robots:
             p = self.pose(r)
             if p is not None:
                 self.revisar_al_pasar(r, p)
+                self.vigilar_obstruccion(r, p, t)
         if not self.activa:
             return
         for r in self.robots:
@@ -306,6 +406,75 @@ class Coordinador(Node):
         else:
             self.marcar(x, x, 'libre', r)
 
+    def vigilar_obstruccion(self, r, p, t):
+        rr = self.r[r]
+        nav = rr['nav']
+        if rr['tarea'] in QUIETO or nav.get('manual') or nav.get('pausa'):
+            return
+        if nav.get('estado') not in ('navegando', 'sin_avance'):
+            rr['esperando_desde'] = None
+            return
+        bloqueado = nav.get('estado') == 'sin_avance' or (
+            rr['t_detenido'] is not None and t - rr['t_detenido'] > self.detenido_s)
+        if not bloqueado:
+            rr['esperando_desde'] = None
+            return
+        x, y, yaw = p
+        otro = self.otro_cerca(r, x, y, yaw)
+        if otro:
+            if rr['esperando_desde'] is None:
+                rr['esperando_desde'] = t
+                self.evento(f'{r} espera: {otro} esta enfrente')
+            elif t - rr['esperando_desde'] > 30:
+                rr['esperando_desde'] = t
+                self.evento(f'{r} lleva 30 s esperando a {otro} (posible atasco: tomar control)', 'alerta')
+            return
+        _visto, que, xw, yw, ancho, err = self.que_lo_frena(r, x, y, yaw)
+        if self.al_fondo(r, x, y, yaw, que, xw, yw, ancho, err):
+            return
+        self.ordenar(r, tipo='pausa')
+        self.cancelar_verificacion(r)
+        rr['alerta'] = self.nueva_alerta(r, 'obstruccion', que, xw, yw, rr['guardian'], ancho, err)
+        rr['tarea_previa'] = rr['tarea']
+        rr['tarea'] = 'alerta'
+
+    def que_lo_frena(self, r, x, y, yaw):
+        vistos = self.que_ve(r, alcance=2.5)
+        if vistos:
+            que, _dist, xw, yw, ancho, err = vistos[0]
+            return True, que, xw, yw, ancho, err
+        estado = self.r[r]['guardian']
+        que = 'objeto sin identificar (lo frenan los TOF)' if 'TOF' in estado else 'objeto sin identificar'
+        distancia = 0.3
+        if 'a ' in estado and ' m' in estado:
+            try:
+                distancia = float(estado.rsplit('a ', 1)[1].split(' m')[0])
+            except ValueError:
+                pass
+        return False, que, x + (distancia + 0.1) * math.cos(yaw), y + (distancia + 0.1) * math.sin(yaw), None, None
+
+    def al_fondo(self, r, x, y, yaw, que, xw, yw, ancho, err):
+        rr = self.r[r]
+        sid = secundario_de(self.grafo, x, y)
+        if not sid or rr['sec'] != sid:
+            return False
+        secundario = self.grafo.secundarios[sid]
+        yf, ye = float(secundario['y_fin']), float(secundario['y_entrada'])
+        signo = 1.0 if yf > ye else -1.0
+        hacia_fondo = math.sin(yaw) * signo > 0.5
+        if rr.get('sec_fin_forzado') == sid and hacia_fondo:
+            return True
+        if not (hacia_fondo and abs((yf - signo * MARGEN_FONDO) - y) < self.fondo_aviso):
+            return False
+        self.nueva_alerta(r, 'aviso', que, xw, yw,
+                          'al fondo del pasillo: solo se avisa, el robot regresa', ancho, err)
+        self.secs[sid].update(estado='libre', t=self.ahora(), por=r, nota=f'obstruccion al fondo: {que}')
+        carril = self.grafo.carril_hacia(x, x + 1)
+        puntos = [[float(secundario['x']), ye + signo * 0.5], [float(secundario['x']), carril]]
+        self.ordenar(r, tipo='puntos', puntos=puntos)
+        rr['tarea'], rr['sec_fin_forzado'] = 'mision', sid
+        return True
+
     def plan_principal(self, r):
         rr = self.r[r]
         estado = rr['nav'].get('estado')
@@ -325,7 +494,8 @@ class Coordinador(Node):
             self.elegir_secundario(r, t)
 
     def terminar_secundario(self, r, sid):
-        self.secs[sid].update(estado='libre', t=self.ahora(), por=r, nota='')
+        if self.r[r].pop('sec_fin_forzado', None) != sid:
+            self.secs[sid].update(estado='libre', t=self.ahora(), por=r, nota='')
         self.evento(f'{r} termino {sid} y regreso al principal')
         self.r[r]['ultimo_sec'], self.r[r]['sec'] = sid, None
 
@@ -410,11 +580,11 @@ class Coordinador(Node):
                   if en_principal(self.grafo, c[3])]
         sentido = 1.0 if verif['yaw'] == 0.0 else -1.0
         if vistos:
-            que, _dist, xw, _yw, _ancho, err = vistos[0]
+            que, _dist, xw, yw, ancho, err = vistos[0]
             err = err or 0.0
             self.marcar(x, xw - sentido * (0.5 + err), 'libre', r)
-            self.marcar(xw, xw, 'obstruido', r)
-            self.evento(f'{r} reviso el principal: {que} en x={xw:.1f} m', 'alerta')
+            self.nueva_alerta(r, 'obstruccion_vista', que, xw, yw,
+                              f'visto por {r} al revisar el principal', ancho, err)
         else:
             tof_libre = not self.r[r]['guardian'].startswith(('DETENIDO', 'REDUCIENDO'))
             hasta = x + sentido * (self.alcance if tof_libre else 0.5)
@@ -427,7 +597,107 @@ class Coordinador(Node):
             self.r[r]['verif'] = None
             self.ordenar(r, tipo='fin_mirar')
 
+    def alerta_de(self, r):
+        return next((a for a in self.alertas if a['robot'] == r and a['estado'] != 'resuelta'
+                     and a['tipo'] == 'obstruccion'), None)
+
+    def nueva_alerta(self, r, tipo, que, xw, yw, detalle='', ancho=None, err=None):
+        if tipo == 'obstruccion_vista':
+            clase = que.split(' (')[0]
+            alerta = next((a for a in self.alertas if a['tipo'] == tipo and a['estado'] != 'resuelta'
+                           and a['que'].split(' (')[0] == clase
+                           and math.hypot(a['donde']['x'] - xw, a['donde']['y'] - yw) < 1.0), None)
+            if alerta:
+                alerta['t'] = round(self.ahora(), 1)
+                for celda in self.celdas:
+                    if celda.get('alerta') == alerta['id']:
+                        celda.update(t=self.ahora(), por=r)
+                return alerta
+        self.n_alerta += 1
+        lugar = donde(self.grafo, xw, yw)
+        err = float(err or 0.0) if isinstance(err, (int, float)) and math.isfinite(err) else 0.0
+        if err >= 0.3:
+            lugar['error_m'] = round(err, 1)
+            lugar['texto'] += f' (posicion +- {err:.1f} m: visto de lejos)'
+        paso = paso_libre(self.grafo, xw, yw, ancho, self.paso_min)
+        if paso:
+            lugar['paso'] = paso
+            lugar['texto'] += f'. {paso["texto"]}'
+        alerta = {'id': self.n_alerta, 'robot': r, 'tipo': tipo, 'que': que, 'donde': lugar, 'detalle': detalle,
+                  't': round(self.ahora(), 1), 'hora': time.strftime('%H:%M:%S'), 'foto': None, 'estado': 'activa'}
+        self.alertas.append(alerta)
+        del self.alertas[:-30]
+        if lugar['pasillo'] in self.secs:
+            secundario = self.secs[lugar['pasillo']]
+            secundario.update(estado='obstruido' if tipo == 'obstruccion' else secundario['estado'],
+                              nota=f'{que} ({alerta["hora"]})')
+        else:
+            for i in range(self.idx_celda(xw - err), self.idx_celda(xw + err) + 1):
+                self.celdas[i].update(estado='obstruido', t=self.ahora(), por=r, alerta=alerta['id'])
+        verbo = {'obstruccion': 'OBSTRUCCION, robot detenido', 'obstruccion_vista': 'OBSTRUCCION VISTA',
+                 'aviso': 'AVISO'}.get(tipo, tipo.upper())
+        self.evento(f'{verbo} [{r}]: {que} - {lugar["texto"]} ({xw:.1f}, {yw:.1f})', 'alerta')
+        self.tomar_foto(r, alerta)
+        return alerta
+
+    def resolver(self, alerta, como):
+        alerta['estado'], alerta['resuelta'] = 'resuelta', como
+        for celda in self.celdas:
+            if celda.get('alerta') == alerta['id']:
+                celda.update(estado='desconocido', t=None)
+                celda.pop('alerta', None)
+        secundario = self.secs.get(alerta['donde']['pasillo'])
+        if secundario and secundario['estado'] == 'obstruido':
+            secundario['estado'] = 'desconocido'
+        self.evento(f'Alerta {alerta["id"]} ({alerta["robot"]}: {alerta["que"]}) resuelta: {como}')
+
+    def tomar_foto(self, r, alerta):
+        topico = next((t for t in (f'/{r}/vision/yolo_debug', f'/{r}/vision/debug_image')
+                       if self.count_publishers(t) > 0), f'/{r}/camera/image_raw')
+        if r in self.fotos_pendientes:
+            self.destroy_subscription(self.fotos_pendientes.pop(r)[0])
+        qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE)
+        sub = self.create_subscription(Image, topico, lambda m, r=r: self.on_foto(r, m), qos)
+        self.fotos_pendientes[r] = (sub, alerta)
+
+    def on_foto(self, r, m):
+        if r not in self.fotos_pendientes:
+            return
+        sub, alerta = self.fotos_pendientes.pop(r)
+        self.destroy_subscription(sub)
+        try:
+            imagen = np.frombuffer(m.data, np.uint8).reshape(m.height, m.step)[:, :m.width * 3].reshape(
+                m.height, m.width, 3)
+            if m.encoding == 'rgb8':
+                imagen = cv2.cvtColor(imagen, cv2.COLOR_RGB2BGR)
+            imagen = imagen.copy()
+            texto = f"{alerta['hora']} {r}: {alerta['que']}"
+            cv2.rectangle(imagen, (0, imagen.shape[0] - 28), (imagen.shape[1], imagen.shape[0]), (0, 0, 0), -1)
+            cv2.putText(imagen, texto, (8, imagen.shape[0] - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
+            nombre = f"alerta_{alerta['id']:03d}_{r}_{time.strftime('%Y%m%d_%H%M%S')}.jpg"
+            if cv2.imwrite(os.path.join(self.dir_fotos, nombre), imagen):
+                alerta['foto'] = nombre
+        except (ValueError, cv2.error) as e:
+            self.get_logger().warn(f'no se pudo guardar la foto de {r}: {e}')
+
+    def reanudar_si_despejado(self):
+        t = self.ahora()
+        for r in self.robots:
+            rr = self.r[r]
+            if rr['tarea'] != 'alerta':
+                continue
+            if rr['t_guardian_libre'] is not None and t - rr['t_guardian_libre'] > self.auto_reanudar:
+                alerta = self.alerta_de(r)
+                if alerta:
+                    self.resolver(alerta, f'el camino se despejo ({self.auto_reanudar:.0f} s libre)')
+                self.ordenar(r, tipo='reanudar')
+                rr['tarea'] = rr.pop('tarea_previa', 'mision')
+                if rr['tarea'] in QUIETO:
+                    rr['tarea'] = 'mision'
+                rr['t_detenido'] = None
+
     def publicar(self):
+        self.reanudar_si_despejado()
         t = self.ahora()
 
         def edad(x):
