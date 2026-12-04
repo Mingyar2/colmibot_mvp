@@ -12,8 +12,7 @@ from launch_ros.actions import Node
 
 
 def modulo_existe(modulo):
-    """True si el módulo ya está en el paquete instalado: los ejecutables se declaran antes que el código
-    (coordinador llega en M6, tablero_web en V6)."""
+    """True si el módulo ya está instalado: durante la integración puede faltar cualquiera de los dos nodos."""
     try:
         return importlib.util.find_spec(modulo) is not None
     except ModuleNotFoundError:
@@ -29,8 +28,10 @@ def leer_config(context):
     mods = {m: modulo_existe(m) for m in ('colmi_patrulla.coordinador', 'colmi_tablero.tablero_web')}
     faltan = [m for m, ok in mods.items() if not ok]
     if si('tablero') and faltan:
-        print(f'[colmi_robot] AVISO: aun no existe {", ".join(faltan)}: sin coordinador ni tablero web')
-    return dict(sim=si('sim'), rutas=arg('rutas'), robots=robots, tablero=si('tablero') and not faltan,
+        print(f'[colmi_robot] AVISO: aun no existe {", ".join(faltan)}: se omite solo ese nodo')
+    return dict(sim=si('sim'), rutas=arg('rutas'), robots=robots,
+                coordinador=si('tablero') and mods['colmi_patrulla.coordinador'],
+                tablero=si('tablero') and mods['colmi_tablero.tablero_web'],
                 secundarios=o('secundarios', str), principal_hasta=o('principal_hasta', float),
                 puerto=o('puerto_web', int))
 
@@ -42,16 +43,16 @@ def opcionales(**valores):
 
 def nodos_tablero(c):
     """Coordinador (reglas de la patrulla, /tablero/estado) y servidor web (http://<ip>:puerto)."""
-    if not c['tablero']:
-        return []
-    return [
-        Node(package='colmi_patrulla', executable='coordinador', name='coordinador', output='screen',
-             parameters=[{'use_sim_time': c['sim'], 'rutas': c['rutas'],
-                          **opcionales(robots=c['robots'], secundarios=c['secundarios'],
-                                       principal_hasta=c['principal_hasta'])}]),
-        Node(package='colmi_tablero', executable='tablero_web', name='tablero_web', output='screen',
-             parameters=[{'rutas': c['rutas'], **opcionales(robots=c['robots'], puerto=c['puerto'])}]),
-    ]
+    nodos = []
+    if c['coordinador']:
+        nodos.append(Node(package='colmi_patrulla', executable='coordinador', name='coordinador', output='screen',
+                          parameters=[{'use_sim_time': c['sim'], 'rutas': c['rutas'],
+                                       **opcionales(robots=c['robots'], secundarios=c['secundarios'],
+                                                    principal_hasta=c['principal_hasta'])}]))
+    if c['tablero']:
+        nodos.append(Node(package='colmi_tablero', executable='tablero_web', name='tablero_web', output='screen',
+                          parameters=[{'rutas': c['rutas'], **opcionales(robots=c['robots'], puerto=c['puerto'])}]))
+    return nodos
 
 
 def lanzar(context):
