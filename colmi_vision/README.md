@@ -53,7 +53,7 @@ permite, para que el robot pueda salir.
 | `LIBRE` | nada estorba | lo que pida el navegador |
 | `REDUCIENDO` | algo en el camino a menos de 1 m (cámara), o un TOF lo ve cerca (60 cm de frente, 35 cm de lado) | más lento entre más cerca |
 | `DETENIDO` | a menos de 0.5 m (cámara), o un TOF a menos de 25 cm de frente / 20 cm de lado | 0 |
-| `SIN VISION` | el detector deja de publicar, o manda algo que no se entiende (JSON dañado, distancia `NaN`, vacía o negativa) | 0 (por seguridad) |
+| `SIN VISION` | el detector deja de publicar, o manda algo que no se entiende (JSON dañado; `confirmada` o `en_camino` ausentes o no booleanos; distancia `NaN`, vacía, negativa o fuera de rango) | 0 (por seguridad) |
 | `SIN TOF` | alguno de los tres TOF no ha publicado desde el arranque, dejó de publicar o manda una lectura inválida (`NaN` o negativa; `+inf` sí vale: no hay nada enfrente) | 0 (por seguridad) |
 
 El mensaje es texto: `ESTADO: detalle`, p. ej. `DETENIDO: obstaculo en el camino a 0.54 m`. Se repite cada segundo.

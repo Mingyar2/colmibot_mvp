@@ -110,11 +110,19 @@ class Guardian(Node):
             objetos = json.loads(msg.data)
             if not isinstance(objetos, list) or not all(isinstance(o, dict) for o in objetos):
                 raise ValueError('no es una lista de objetos')
-            en_camino = [o.get('distancia_m') for o in objetos if o.get('confirmada') and o.get('en_camino')]
+            # confirmada y en_camino deben venir en cada objeto y ser booleanos: sin esto un objeto vacio ([{}])
+            # contaria como "nada en el camino" y soltaria a un robot detenido
+            for o in objetos:
+                for campo in ('confirmada', 'en_camino'):
+                    if not isinstance(o.get(campo), bool):
+                        raise ValueError(f'{campo} falta o no es booleano en {o}')
+            en_camino = [o.get('distancia_m') for o in objetos if o['confirmada'] and o['en_camino']]
             if not all(isinstance(d, (int, float)) and not isinstance(d, bool) and math.isfinite(d) and d >= 0
                        for d in en_camino):
                 raise ValueError(f'distancia invalida en {en_camino}')
-        except ValueError as e:     # json.JSONDecodeError tambien es ValueError
+        # json.JSONDecodeError tambien es ValueError; OverflowError: un entero enorme (1e400 escrito sin punto)
+        # no cabe en float y math.isfinite lo lanza
+        except (ValueError, OverflowError) as e:
             if self.vision_invalida is None:
                 self.get_logger().warn(f'vision/objetos invalido, avance bloqueado: {e}')
             self.vision_invalida = str(e)
