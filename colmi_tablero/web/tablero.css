@@ -1,0 +1,50 @@
+:root{
+  --fondo:#0f1418; --panel:#182027; --panel2:#1f2a33; --linea:#2c3a46; --texto:#e6edf2; --tenue:#8fa1b0;
+  --libre:#2fbf71; --vencida:#e0a526; --desconocido:#55636f; --obstruido:#e5484d; --revision:#3b82f6;
+  --acento:#4cc2ff; --planta:#141b21; --pasillo:#1d6b45;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--linea)}
+header h1{font-size:17px;margin:0 8px 0 0;letter-spacing:.3px}
+.pild{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--panel2);color:var(--tenue);font-size:12px}
+.pild b{color:var(--texto);font-weight:600}
+.punto{width:8px;height:8px;border-radius:50%;background:var(--desconocido)}
+.ok .punto{background:var(--libre)} .mal .punto{background:var(--obstruido)}
+.aviso{flex-basis:100%;padding:6px 10px;border-radius:6px;background:#5c1a1d;border:1px solid #a3323a;font-size:13px}
+button{font:inherit;color:var(--texto);background:var(--panel2);border:1px solid var(--linea);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--acento)}
+button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+button.prim{background:#145c3a;border-color:#1f8a57} button.peligro{background:#5c1a1d;border-color:#a3323a}
+.acciones{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;padding:12px 16px}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--panel);border:1px solid var(--linea);border-radius:8px;padding:12px;min-width:0}
+section h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--tenue);margin:0 0 8px}
+#mapa{width:100%;height:auto;max-height:82vh;display:block;background:var(--planta);border-radius:6px}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;color:var(--tenue);font-size:12px}
+.leyenda i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.robots{display:flex;gap:6px;margin-bottom:8px}
+.robot{flex:1;min-width:0;padding:8px 10px;background:var(--panel2);border:1px solid var(--linea);border-radius:6px}
+.robot.detenido{border-color:var(--obstruido)}
+.robot small{display:block;color:var(--tenue);font-size:11px}
+#video{width:100%;aspect-ratio:4/3;background:#000;border-radius:6px;display:block;object-fit:contain}
+.fila{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.tenue{color:var(--tenue);font-size:12px}
+.alertas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.alerta{display:flex;gap:10px;background:var(--panel2);border:1px solid var(--linea);border-left:4px solid var(--obstruido);border-radius:6px;padding:8px}
+.alerta.aviso{border-left-color:var(--vencida)} .alerta.resuelta{opacity:.55;border-left-color:var(--desconocido)}
+.alerta img{width:120px;height:90px;object-fit:cover;border-radius:4px;background:#000;cursor:zoom-in;flex:none}
+.alerta .sinfoto{width:120px;height:90px;border-radius:4px;background:#000;display:grid;place-items:center;color:var(--tenue);font-size:11px;flex:none}
+.alerta b{display:block}
+.alerta p{margin:2px 0;font-size:12px;color:var(--tenue)}
+.alerta .fila{margin-top:6px} .alerta button{padding:3px 8px;font-size:12px}
+#eventos{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;font-size:12px}
+#eventos li{padding:3px 0;border-bottom:1px solid var(--linea);color:var(--tenue)}
+#eventos li.alerta-ev{color:#ffb4b6}
+#eventos time{color:var(--texto);margin-right:6px;font-variant-numeric:tabular-nums}
+.vacio{color:var(--tenue);font-size:12px;padding:8px 0}
+dialog{background:var(--panel);color:var(--texto);border:1px solid var(--linea);border-radius:8px;padding:8px;max-width:95vw}
+dialog img{max-width:90vw;max-height:80vh;display:block}
+[hidden]{display:none!important}

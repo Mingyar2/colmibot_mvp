@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero COLMIBOT</title>
+<link rel="stylesheet" href="/tablero.css">
+</head>
+<body>
+<header>
+  <h1>COLMIBOT · Tablero de patrulla</h1>
+  <span id="conexion" class="pild"><span class="punto"></span><span>conectando…</span></span>
+  <span id="patrulla" class="pild">patrulla <b>—</b></span>
+  <span class="pild">revisión vale <b id="validez">60</b> s</span>
+  <div class="acciones">
+    <button class="prim" onclick="orden({tipo:'iniciar'})">Iniciar patrulla</button>
+    <button onclick="orden({tipo:'base'})">A la base</button>
+    <button class="peligro" onclick="orden({tipo:'detener'})">Detener todo</button>
+  </div>
+  <span id="aviso" class="aviso" role="status" hidden></span>
+</header>
+
+<main>
+  <div class="col">
+    <section>
+      <h2>Planta</h2>
+      <svg id="mapa" role="img" aria-label="Mapa del laboratorio"></svg>
+      <div class="leyenda">
+        <span><i style="background:var(--libre)"></i>revisado y vigente</span>
+        <span><i style="background:var(--vencida)"></i>revisión vencida</span>
+        <span><i style="background:var(--desconocido)"></i>sin revisar</span>
+        <span><i style="background:var(--revision)"></i>revisándose</span>
+        <span><i style="background:var(--obstruido)"></i>obstruido</span>
+      </div>
+    </section>
+    <section>
+      <h2>Alertas</h2>
+      <div id="alertas" class="alertas"><div class="vacio">Sin alertas.</div></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section>
+      <h2>Robots</h2>
+      <div id="robots" class="robots"></div>
+      <img id="video" src="/video" alt="Cámara en vivo de robot1">
+      <div class="fila tenue"><span id="fuente-txt">—</span></div>
+    </section>
+    <section>
+      <h2>Bitácora</h2>
+      <ul id="eventos"><li>—</li></ul>
+    </section>
+  </div>
+</main>
+
+<dialog id="dlg" onclick="this.close()"><img id="dlg-img" alt="Foto de la alerta"></dialog>
+
+<script src="/comun.js"></script>
+<script src="/tablero.js"></script>
+</body>
+</html>
