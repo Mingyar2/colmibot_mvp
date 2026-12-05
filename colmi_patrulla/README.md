@@ -3,7 +3,7 @@
 Dueño: **Fernando**, salvo `coordinador.py`, que es de **Mingyar** (M6–M8). Contrato de tópicos:
 [docs/TOPICOS.md](../docs/TOPICOS.md).
 
-## Estado: F1–F3 (rutas y odometría) y M6–M8 (coordinador completo del MVP)
+## Estado: F1–F4 (rutas, odometría y localizador ArUco) y M6–M8 (coordinador completo del MVP)
 
 Este paquete trae el empaquetado `ament_python`, `geometria.py`, `rutas.py` (clase `Grafo`, que lee
 `<lugar>_rutas.yaml` y devuelve listas de puntos), `odometria.py` y el `coordinador`. Además de recibir el estado de
@@ -23,6 +23,8 @@ Los cuatro ejecutables ya están declarados en `setup.py`, así que `colcon buil
 llegue su módulo, `ros2 run colmi_patrulla <ejecutable>` falla con `ModuleNotFoundError`.** No hay módulos de relleno.
 Para añadir un nodo basta crear su archivo con una función `main(args=None)`: no hace falta tocar `setup.py`.
 Desde F3, `odometria` ya tiene su módulo.
+Desde F4, `localizador_aruco` también lo tiene (con `lineas.py`). `robot.launch.py` lo arranca solo con `patrulla:=true`
+y cuando ya existe `navegador`. Hasta F5 sigue la TF fija `world -> <r>/odom`.
 
 ## Procedencia
 
@@ -43,6 +45,9 @@ código ejecutable ni las pruebas.
 | `package.xml` | con `<test_depend>python3-pytest</test_depend>`, que declara la dependencia de prueba para rosdep | `colmi_patrulla/package.xml` |
 | `colmi_patrulla/rutas.py` | sin los desvíos a salones: `Grafo` ya no lee la clave `desvios` del YAML (queda `desvios = {}`) y `recorrido_secundario(sid)` pierde `saltar_hasta`; las demás rutas, firmas y constantes, tal cual, sin cambios de estilo (pasa el `.flake8` del repo, que ignora D, I y Q). Diferencia visible: en `laboratorio_rutas.yaml`, S1 va al fondo y regresa sin entrar a cubículos ni salones | `colmi_patrulla/colmi_patrulla/` (blob `9116c1e`); introducido en `f0cb01b`, desvíos en `a4e9a33`, salida de la base en `91fb916` |
 | `test/test_salida_base.py` | tal cual (blob `55048e1`) | `colmi_patrulla/test/`, introducido en `91fb916` |
+| `colmi_patrulla/localizador_aruco.py` | tal cual, byte a byte (blob `47d2a22`, 268 líneas), sin cambios de estilo (pasa el `.flake8` del repo). Corrige x, y con ArUco y yaw solo con la línea guía. Usa `rutas.Grafo` (F2), `lineas.py`, OpenCV, `cv_bridge` y numpy, ya declarados en `package.xml`. Su docstring remite a la sección "Por qué así" del README de v2.0, que este README no trae | `colmi_patrulla/colmi_patrulla/`; introducido en `f0cb01b`, `__init__` partido en funciones en `a880a77`, docstring abreviado en `3ceb327` |
+| `colmi_patrulla/lineas.py` | código tal cual (blob `dfa5e9e`). Dos líneas del docstring del módulo se partieron para caber en 120 columnas | `colmi_patrulla/colmi_patrulla/`, introducido en `f0cb01b` |
+| `test/test_lineas.py` | tal cual (blob `9f925a4`) | `colmi_patrulla/test/`, introducido en `d572b72` |
 | `colmi_patrulla/coordinador.py` | M6–M8 simplificado: conserva conexión, estado del tablero, órdenes, poses, eventos, plan de patrulla, verificación del camino, alertas de obstrucción, fotos y reanudación; sin recorridos enseñados, bases con nombre, salones, WiFi, control manual ni cambio de papeles. Las funciones puras del plan y ubicación se adaptaron dentro de este archivo para no adelantar módulos de navegación de F5 | `coordinador.py`, `plan.py` y `lugares.py` de `colmi_patrulla/colmi_patrulla/` en v2.0 |
 
 Las dependencias del `package.xml` son las de v2.0. F1 solo usa `math`, F2 añade `yaml`, F3 usa los mensajes de
