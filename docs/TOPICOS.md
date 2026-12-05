@@ -16,6 +16,8 @@ publica/quien escucha, las tres partes encajan al unirlas sin reescribir nada.
 | `/<robot>/nav/estado` | navegador (Fernando) | coordinador (Mingyar) | dónde va el robot y si llegó |
 | `/<robot>/guardian/estado` | guardián (Victor) | coordinador (Mingyar) | si el robot está frenado y por qué |
 | `/<robot>/vision/objetos` | detector (Victor) | guardián (Victor), coordinador (Mingyar) | qué ve la cámara (JSON; `distancia_m` es cota superior cuando `pie_visible=false`) |
+| `/<robot>/camera/image_raw` | cámara (Gazebo o `usb_cam`) | detector, localizador, coordinador y tablero | imagen cruda; el coordinador la usa como respaldo para la foto de una alerta |
+| `/<robot>/vision/yolo_debug` | detector (Victor) | coordinador (Mingyar), tablero (Victor) | imagen con recuadros; foto preferida de alertas y video de robot1 |
 | velocidades: navegador → guardián → robot | navegador (Fernando) | guardián (Victor) | el guardián deja pasar o frena |
 | `/tablero/estado` | coordinador (Mingyar) | tablero (Victor) | lo que se dibuja en la página |
 | `/tablero/orden` | tablero (Victor) | coordinador (Mingyar) | botones del operador |
