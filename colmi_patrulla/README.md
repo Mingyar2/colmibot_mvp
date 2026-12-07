@@ -3,28 +3,77 @@
 Dueño: **Fernando**, salvo `coordinador.py`, que es de **Mingyar** (M6–M8). Contrato de tópicos:
 [docs/TOPICOS.md](../docs/TOPICOS.md).
 
-## Estado: F1–F4 (rutas, odometría y localizador ArUco) y M6–M8 (coordinador completo del MVP)
+## Estado: F1–F5 (rutas, odometría, localizador ArUco y navegador) y M6–M8 (coordinador completo del MVP)
 
 Este paquete trae el empaquetado `ament_python`, `geometria.py`, `rutas.py` (clase `Grafo`, que lee
-`<lugar>_rutas.yaml` y devuelve listas de puntos), `odometria.py` y el `coordinador`. Además de recibir el estado de
-navegación, guardián y visión y publicar `/tablero/estado`, el coordinador ya atiende `iniciar`, `detener`, `base` y
+`<lugar>_rutas.yaml` y devuelve listas de puntos), `odometria.py`, `localizador_aruco.py` (con `lineas.py`),
+`navegador.py` y el `coordinador`. Además de recibir el estado de navegación, guardián y visión y publicar
+`/tablero/estado`, el coordinador ya atiende `iniciar`, `detener`, `base` y
 `descartar`, recorre el principal, alterna los secundarios y pide verificar un camino desconocido o vencido. Las
 obstrucciones pausan al robot, crean una alerta con ubicación y foto, y solo se reanudan al despejarse o descartarse.
-Los demás nodos llegan en sus propios commits del plan del MVP:
+Cada nodo llegó en su propio commit del plan del MVP:
 
 | Ejecutable (`setup.py`) | Módulo | Llega en | Dueño |
 |---|---|---|---|
 | `odometria` | `colmi_patrulla/odometria.py` | F3 | Fernando |
 | `localizador_aruco` | `colmi_patrulla/localizador_aruco.py` (+ `lineas.py`) | F4 | Fernando |
-| `navegador` | `colmi_patrulla/navegador.py` (+ `rutas.py` de F2) | F5 | Fernando |
+| `navegador` | `colmi_patrulla/navegador.py` (+ `rutas.py` de F2) | F5 ✅ | Fernando |
 | `coordinador` | `colmi_patrulla/coordinador.py` | M6–M8 ✅ | Mingyar |
 
-Los cuatro ejecutables ya están declarados en `setup.py`, así que `colcon build` instala sus lanzadores. **Hasta que
-llegue su módulo, `ros2 run colmi_patrulla <ejecutable>` falla con `ModuleNotFoundError`.** No hay módulos de relleno.
-Para añadir un nodo basta crear su archivo con una función `main(args=None)`: no hace falta tocar `setup.py`.
-Desde F3, `odometria` ya tiene su módulo.
-Desde F4, `localizador_aruco` también lo tiene (con `lineas.py`). `robot.launch.py` lo arranca solo con `patrulla:=true`
-y cuando ya existe `navegador`. Hasta F5 sigue la TF fija `world -> <r>/odom`.
+Los cuatro ejecutables están declarados en `setup.py` desde F1 y, desde F5, los cuatro tienen su módulo: `odometria`
+(F3), `localizador_aruco` con `lineas.py` (F4), `navegador` (F5) y `coordinador` (M6–M8). No hubo módulos de relleno
+ni hizo falta tocar `setup.py`. Con `patrulla:=true`, `robot.launch.py` ya arranca el localizador y el navegador, y la
+TF `world -> <r>/odom` la publica el localizador; con `patrulla:=false` sigue la TF fija.
+
+## Navegador (`nav/orden`, JSON)
+
+| `tipo` | Qué hace |
+|---|---|
+| `principal` (`hasta`: x) | recorre el principal (o solo hasta x) y vuelve por el otro carril a la puerta de la base |
+| `secundario` (`id`) | entra, llega al fondo y vuelve al carril |
+| `base` · `cruce` (`id`) | va a su base y queda con el yaw de la base · va al carril frente a un cruce |
+| `puntos` (`puntos`, `yaw`) | ruta explícita en el marco `world` |
+| `detener` · `pausa` · `reanudar` | cancela la ruta · se queda quieto conservándola · sigue |
+| `mirar` (`yaw`) · `fin_mirar` | voltea en su lugar y se queda viendo · sigue donde iba |
+
+`nav/estado` (2 Hz y en cada cambio): `libre`, `navegando`, `pausa`, `sin_avance`, `llego`, `mirando`, `observando`,
+con `robot`, `orden`, `pausa`, `punto`, `n_puntos`, `sin_avance_s` y, si hay pose, `x`, `y`, `yaw` y `tramo`. La salida
+va a `cmd_vel_entrada` (el guardián frena) o directo a `cmd_vel` cuando no hay visión: lo decide `robot.launch.py`.
+
+**La vuelta completa son dos órdenes**, igual que en v2.0: `principal` termina en la puerta de la base
+(`base: puerta_x` sobre el carril oeste). Para meter al robot a su lugar se usa una segunda orden, `base`; el
+coordinador la envía cuando el operador pide regresar a base. Durante la patrulla continua, al terminar `principal`
+comienza otra vuelta.
+
+**Girar en su lugar.** Si el rumbo difiere más de `giro_entrar_rad` (0.25) el robot gira quieto hasta bajar de
+`giro_salir_rad` (0.05); al avanzar, el giro se limita a `w_avance` (0.25 rad/s). Medido en Gazebo en el proyecto
+completo (2026-11-17): girar mientras avanza hacía patinar las llantas.
+
+**Vigilancia de avance (`sin_avance`).** Si manda avanzar y en `sin_avance_s` (3 s) el robot no se movió 5 cm,
+publica `sin_avance` y sigue mandando; el coordinador lo trata como posible obstrucción. La cuenta usa el reloj ROS
+del nodo (`ahora()`, como el coordinador y el guardián): en Gazebo, con `use_sim_time`, es el tiempo simulado, así que
+una simulación lenta o pausada no da avisos falsos. `pausa` no cuenta; `reanudar`, `fin_mirar` y una ruta nueva
+empiezan la cuenta de nuevo. En el robot real el reloj ROS es la hora del sistema: un ajuste brusco de hora puede dar
+un aviso falso momentáneo o retrasar uno real.
+
+**Cierre.** Con SIGINT (Ctrl+C o el cierre del launch) o SIGTERM (`kill`), el navegador publica un `Twist` nulo con
+ROS todavía activo y termina con código 0. `main` no usa el manejador de señales de rclpy (la idea es del guardián):
+las dos señales solo piden salir del ciclo, que gira con `spin_once` con límite de tiempo para atenderlas aunque no
+llegue `/clock`. Al cerrar un launch llegan dos señales seguidas (Ctrl+C va a todo el grupo y `ros2 launch` la
+reenvía); la segunda no corta el cierre. Tras publicar espera hasta 1 s el acuse de los suscriptores: si el nodo se
+destruye de inmediato, con la máquina cargada el mensaje a veces no llega. No cubre SIGKILL, una caída del proceso ni
+la pérdida de comunicación: ahí el robot depende de quien reciba la velocidad (el guardián frena si deja de recibir
+comandos).
+
+**Desviación respecto de `PLAN_MVP.md` (pendiente de acordar con Mingyar).** El plan pedía quitar
+`manual`/`automatico`, `mirar`/`fin_mirar`, `puntos` y `on_manual`. F5 quita solo lo del mando: las órdenes
+`manual` y `automatico`, `on_manual`, la suscripción a `cmd_vel_manual`, el hombre muerto (`manual_timeout_s`), el
+estado `manual` y el campo `manual` de `nav/estado`.
+**Conserva `mirar`, `fin_mirar` y `puntos`** porque el coordinador integrado (M7–M8) las usa: `mirar`/`fin_mirar` y
+el estado `observando` para verificar un camino desconocido o vencido, y `puntos` para regresar del fondo de un
+secundario con aviso. Sin ellas esas dos funciones del coordinador se quedarían esperando. Una orden `manual` o
+`automatico` ya no hace nada: el navegador la rechaza con un aviso. La excepción debe quedar acordada con Mingyar
+antes de integrar F5.
 
 ## Procedencia
 
@@ -48,13 +97,19 @@ código ejecutable ni las pruebas.
 | `colmi_patrulla/localizador_aruco.py` | tal cual, byte a byte (blob `47d2a22`, 268 líneas), sin cambios de estilo (pasa el `.flake8` del repo). Corrige x, y con ArUco y yaw solo con la línea guía. Usa `rutas.Grafo` (F2), `lineas.py`, OpenCV, `cv_bridge` y numpy, ya declarados en `package.xml`. Su docstring remite a la sección "Por qué así" del README de v2.0, que este README no trae | `colmi_patrulla/colmi_patrulla/`; introducido en `f0cb01b`, `__init__` partido en funciones en `a880a77`, docstring abreviado en `3ceb327` |
 | `colmi_patrulla/lineas.py` | código tal cual (blob `dfa5e9e`). Dos líneas del docstring del módulo se partieron para caber en 120 columnas | `colmi_patrulla/colmi_patrulla/`, introducido en `f0cb01b` |
 | `test/test_lineas.py` | tal cual (blob `9f925a4`) | `colmi_patrulla/test/`, introducido en `d572b72` |
+| `colmi_patrulla/navegador.py` | sin el mando manual (25 líneas borradas de las 242 de v2.0, blob `23bc55a`) y con dos correcciones que sí cambian código de v2.0 (+28/−11 líneas; quedan 234). Fuera: órdenes `manual` y `automatico`, `on_manual`, suscripción a `cmd_vel_manual`, parámetro `manual_timeout_s` y su hombre muerto, estado `manual` y campo `manual` de `nav/estado`. Se conservan `mirar`, `fin_mirar` y `puntos` (ver "Desviación respecto de `PLAN_MVP.md`"). Correcciones: (1) la vigilancia de avance lee el reloj ROS del nodo con el método nuevo `ahora()` en lugar de `time.monotonic()`: en v2.0 contaba en reloj de pared y, con el simulador por debajo de ~12 % de tiempo real, publicaba `sin_avance` con el robot avanzando; (2) `main` atiende SIGINT y SIGTERM sin el manejador de señales de rclpy: en v2.0 el manejador de señales de rclpy invalidaba el contexto antes del `finally` y el `Twist` nulo de cierre nunca salía (`RCLError`, código 1). Umbrales, firmas, órdenes, estados y JSON, sin cambio. Sin cambios de estilo (pasa el `.flake8` del repo). Usa `rutas.Grafo` (F2), `geometria.py` (F1), `rclpy`, `tf2_ros`, `geometry_msgs` y `std_msgs`, ya declarados en `package.xml` | `colmi_patrulla/colmi_patrulla/`; introducido en `f0cb01b`, uso de `geometria.py` en `b67b66c`, docstring abreviado en `3ceb327` |
 | `colmi_patrulla/coordinador.py` | M6–M8 simplificado: conserva conexión, estado del tablero, órdenes, poses, eventos, plan de patrulla, verificación del camino, alertas de obstrucción, fotos y reanudación; sin recorridos enseñados, bases con nombre, salones, WiFi, control manual ni cambio de papeles. Las funciones puras del plan y ubicación se adaptaron dentro de este archivo para no adelantar módulos de navegación de F5 | `coordinador.py`, `plan.py` y `lugares.py` de `colmi_patrulla/colmi_patrulla/` en v2.0 |
 
 Las dependencias del `package.xml` son las de v2.0. F1 solo usa `math`, F2 añade `yaml`, F3 usa los mensajes de
-odometría e IMU, y M8 usa OpenCV, NumPy y `sensor_msgs/Image` para las fotos; todas estaban ya declaradas.
-`test_desvios.py` de v2.0 no se incorpora. `test_coordinador_base.py`, `test_plan_patrulla.py` y `test_alertas.py`
-son nuevas: usan robots falsos por ROS para comprobar el tablero, el plan, las alertas, el descarte, la reanudación,
-el caso al fondo de un secundario y el guardado real de un JPEG.
+odometría e IMU, F4 y M8 usan OpenCV y NumPy (F4 además `cv_bridge`; M8, `sensor_msgs/Image` para las fotos) y F5
+no añade ninguna; todas estaban ya declaradas.
+`test_desvios.py` de v2.0 no se incorpora. `test_navegador.py` es nueva (v2.0 no tenía pruebas del navegador):
+comprueba en proceso, con el reloj ROS puesto a mano, que la falta de avance se detecta a los 3 s de ese reloj, que el
+reloj de pared no cuenta, que `pausa`, `reanudar` y una ruta nueva reinician la cuenta, y que SIGINT y SIGTERM
+publican el `Twist` nulo con ROS activo y esperan su acuse, aunque llegue una segunda señal a medio cierre.
+`test_coordinador_base.py`, `test_plan_patrulla.py` y `test_alertas.py` son nuevas: usan robots falsos por ROS para
+comprobar el tablero, el plan, las alertas, el descarte, la reanudación, el caso al fondo de un secundario y el
+guardado real de un JPEG.
 
 ## Pruebas
 
