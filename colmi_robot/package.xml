@@ -15,6 +15,7 @@
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>joy</exec_depend>
   <exec_depend>colmi_description</exec_depend>
+  <exec_depend>colmi_driver</exec_depend>
   <exec_depend>colmi_patrulla</exec_depend>
   <exec_depend>colmi_vision</exec_depend>
   <exec_depend>colmi_tablero</exec_depend>

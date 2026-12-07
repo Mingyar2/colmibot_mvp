@@ -1,0 +1,60 @@
+# colmi_driver — enlace con el ESP32
+
+Convierte `/<robot>/cmd_vel` (`geometry_msgs/Twist`) en líneas seriales `v,w` a 115200 baudios.
+Es una integración del firmware y del puente proporcionados por Sergio, ampliada con reenvío periódico,
+paro al cerrar y watchdog de 0.5 s en el ESP32. **La Pi y el ESP32 deben usar los mismos baudios**; si se
+cambia el parámetro `baudios` en ROS, también hay que cambiar `Serial.begin` y volver a cargar el firmware.
+
+**Alcance actual: solo movimiento.** El firmware todavía no entrega encoders, IMU ni TOF; por tanto este
+paquete no publica `odom`, `imu` ni `tof/*` y no habilita todavía la patrulla autónoma física.
+
+## Pines del firmware
+
+| Señal | GPIO ESP32 |
+|---|---:|
+| Motor izquierdo, dirección | 33 |
+| Motor izquierdo, PWM | 32 |
+| Motor derecho, dirección | 26 |
+| Motor derecho, PWM | 25 |
+
+Estos valores vienen de `comibot_twist.ino.ino`. Hay que confirmarlos contra el mapa de conexiones antes de
+alimentar motores. El ancho de vía se ajustó a 0.22 m para coincidir con el URDF. La constante de 0.5 m/s
+conserva la **escala de PWM en lazo abierto** del programa original: no es una velocidad física medida ni una
+garantía de que el robot alcance ese valor. La Pi y el ESP32 acotan `v` y `w`, y el firmware limita ambas
+ruedas proporcionalmente para que el PWM quede dentro de su intervalo permitido.
+
+## Instalación
+
+El firmware está en `firmware/comibot_twist/comibot_twist.ino`. Abrirlo con Arduino IDE, seleccionar el modelo
+exacto de ESP32 y cargarlo por USB. La compilación todavía no se ha verificado porque falta confirmar esa placa.
+
+En la Raspberry Pi hace falta `python3-serial`, ROS 2 Jazzy y el workspace compilado:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-select colmi_driver colmi_robot
+source install/setup.bash
+```
+
+Para probar solamente el enlace, con las ruedas elevadas y un paro físico accesible:
+
+```bash
+ros2 launch colmi_robot robot.launch.py robot:=robot1 patrulla:=false vision:=false \
+  puerto_serial:=/dev/ttyUSB0
+```
+
+En otra terminal, un avance breve y de baja velocidad:
+
+```bash
+ros2 topic pub --once /robot1/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.05}}"
+```
+
+El puente deja de reenviar esa velocidad después de 0.5 s y manda cero; el ESP32 también frena por su propio
+watchdog si deja de recibir tramas válidas, incluso si sigue llegando tráfico inválido. Un comando no finito
+provoca un paro inmediato en ambos extremos. Al cerrar el nodo con `Ctrl+C` envía otra orden de paro.
+Patrulla y visión están desactivadas por defecto en el launch físico y deben activarse explícitamente solo
+cuando existan sus sensores.
+
+Antes de la primera prueba hay que confirmar pines, alimentación, tierra común, sentido de giro de cada motor
+y el nombre real del puerto (`/dev/ttyUSB0`, `/dev/ttyACM0`, etc.). No probar en el suelo hasta verificar el
+paro por desconexión y el sentido de ambas ruedas con el robot elevado.
