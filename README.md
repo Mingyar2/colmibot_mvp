@@ -7,7 +7,7 @@ personas y obstáculos, y un operador los vigila desde un tablero web.
 
 | Persona | Su parte | Paquetes / archivos |
 |---|---|---|
-| **Mingyar** | Repo, simulación, coordinador y demo | `colmi_description`, `colmi_sim`, `coordinador.py` dentro de `colmi_patrulla`, `tools/demo` |
+| **Mingyar** | Repo, simulación, coordinador, driver físico y demo | `colmi_description`, `colmi_sim`, `colmi_driver`, `coordinador.py` dentro de `colmi_patrulla`, `tools/demo` |
 | **Fernando** | Navegación | `colmi_patrulla` (todo menos el coordinador) |
 | **Victor** | Visión y tablero | `colmi_vision`, `colmi_tablero` |
 

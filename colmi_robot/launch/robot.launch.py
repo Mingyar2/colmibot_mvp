@@ -2,7 +2,7 @@
 
   ros2 launch colmi_robot robot.launch.py robot:=robot1 x:=0.0 y:=0.0 yaw:=0.0      # en la Pi
 La simulación lo incluye por robot con sim:=true (y pone ella el modelo, los sensores simulados y su TF).
-Falta el driver del ESP32 (motores, ruedas, IMU, TOF): cuando exista, se agrega aquí.
+En el real, colmi_driver añade movimiento por cmd_vel; encoders, IMU y TOF siguen pendientes.
 """
 import importlib.util
 import os
@@ -39,10 +39,13 @@ def leer_config(context):
     o = lambda n, tipo: (tipo(arg(n)) if tipo is not bool else si(n)) if arg(n) else None   # noqa: E731
     hay_patrulla = paquete_existe('colmi_patrulla')
     hay_vision = paquete_existe('colmi_vision')
+    hay_driver = paquete_existe('colmi_driver') and modulo_existe('colmi_driver.serial_bridge')
     if si('patrulla') and not hay_patrulla:
         print('[colmi_robot] AVISO: colmi_patrulla no esta instalado: sin odometria, localizador ni navegador')
     if si('vision') and not hay_vision:
         print('[colmi_robot] AVISO: colmi_vision no esta instalado: sin detector ni guardian')
+    if not si('sim') and si('driver') and not hay_driver:
+        print('[colmi_robot] AVISO: colmi_driver no esta instalado: el robot real no recibira cmd_vel')
     mods = {m: hay_patrulla and modulo_existe(f'colmi_patrulla.{m}')
             for m in ('odometria', 'localizador_aruco', 'navegador')}
     mods.update({m: hay_vision and modulo_existe(f'colmi_vision.{m}')
@@ -55,6 +58,8 @@ def leer_config(context):
         print(f'[colmi_robot] AVISO: colmi_vision aun no tiene {", ".join(faltan_v)}: esos nodos no arrancan')
     c = dict(r=arg('robot'), sim=si('sim'), rutas=arg('rutas'), patrulla=si('patrulla') and hay_patrulla,
              vision=si('vision') and hay_vision, mods=mods,
+             driver=not si('sim') and si('driver') and hay_driver,
+             puerto_serial=arg('puerto_serial'), baudios=o('baudios', int),
              imgsz=o('imgsz', int), entorno=o('entorno', str), python_yolo=arg('python_yolo'),
              lineas=o('lineas', bool), imu=o('imu', bool), v_max=o('v_max', float))
     if arg('x'):
@@ -71,13 +76,17 @@ def opcionales(**valores):
 
 
 def nodos_base(c):
-    """Modelo del robot (solo en el real: en simulación lo pone Gazebo) y odometría (ruedas + giroscopio)."""
+    """Modelo y enlace serial en el real; odometría de ruedas + giroscopio cuando existan sus datos."""
     r = c['r']
     nodos = []
     if not c['sim']:
         urdf = os.path.join(get_package_share_directory('colmi_description'), 'urdf', 'colmibot.urdf')
         nodos.append(Node(package='robot_state_publisher', executable='robot_state_publisher', namespace=r,
                           parameters=[{'robot_description': open(urdf).read(), 'frame_prefix': f'{r}/'}]))
+    if c['driver']:
+        nodos.append(Node(package='colmi_driver', executable='esp32_bridge', name='esp32_bridge', namespace=r,
+                          output='screen', parameters=[{'puerto': c['puerto_serial'],
+                                                       **opcionales(baudios=c['baudios'])}]))
     if c['mods']['odometria']:
         nodos.append(Node(package='colmi_patrulla', executable='odometria', name='odometria', namespace=r,
                           parameters=[{'use_sim_time': c['sim'], **opcionales(usar_imu=c['imu'])}]))
@@ -127,6 +136,9 @@ def lanzar(context):
 ARGUMENTOS = [
     DeclareLaunchArgument('robot', default_value='robot1', description='namespace del robot'),
     DeclareLaunchArgument('sim', default_value='false', description='true = en Gazebo (use_sim_time)'),
+    DeclareLaunchArgument('driver', default_value='true', description='en el real: puente serial cmd_vel -> ESP32'),
+    DeclareLaunchArgument('puerto_serial', default_value='/dev/ttyUSB0', description='puerto USB del ESP32'),
+    DeclareLaunchArgument('baudios', default_value='115200', description='velocidad del enlace serial'),
     DeclareLaunchArgument('rutas', default_value='', description='ruta completa al <lugar>_rutas.yaml'),
     DeclareLaunchArgument('x', default_value='', description='pose de arranque'),
     DeclareLaunchArgument('y', default_value='0.0'),
