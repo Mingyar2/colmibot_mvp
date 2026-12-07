@@ -1,8 +1,8 @@
 /* Control diferencial COLMIBOT: recibe "v,w" por serial y aplica PWM.
-   Pines proporcionados con el programa original; confirmar contra el mapa del robot. */
+   Pines y sentido confirmados por Vic con las ruedas en el aire, 2026-12-07. */
 
-#define LMOT_DIR 33
-#define LMOT_PWM 32
+#define LMOT_DIR 14
+#define LMOT_PWM 27
 #define RMOT_DIR 26
 #define RMOT_PWM 25
 
@@ -39,8 +39,8 @@ void moverRobot(float velocidadLineal, float velocidadAngular) {
 
   int pwmIzquierda = constrain((int)(izquierda / VELOCIDAD_LINEAL_MAXIMA * 255.0), -255, 255);
   int pwmDerecha = constrain((int)(derecha / VELOCIDAD_LINEAL_MAXIMA * 255.0), -255, 255);
-  digitalWrite(LMOT_DIR, pwmIzquierda >= 0 ? HIGH : LOW);
-  digitalWrite(RMOT_DIR, pwmDerecha >= 0 ? HIGH : LOW);
+  digitalWrite(LMOT_DIR, pwmIzquierda >= 0 ? LOW : HIGH);
+  digitalWrite(RMOT_DIR, pwmDerecha >= 0 ? LOW : HIGH);
   analogWrite(LMOT_PWM, abs(pwmIzquierda));
   analogWrite(RMOT_PWM, abs(pwmDerecha));
   motoresDetenidos = pwmIzquierda == 0 && pwmDerecha == 0;

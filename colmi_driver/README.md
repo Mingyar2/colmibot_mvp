@@ -12,13 +12,14 @@ paquete no publica `odom`, `imu` ni `tof/*` y no habilita todavía la patrulla a
 
 | Señal | GPIO ESP32 |
 |---|---:|
-| Motor izquierdo, dirección | 33 |
-| Motor izquierdo, PWM | 32 |
+| Motor izquierdo, dirección | 14 |
+| Motor izquierdo, PWM | 27 |
 | Motor derecho, dirección | 26 |
 | Motor derecho, PWM | 25 |
 
-Estos valores vienen de `comibot_twist.ino.ino`. Hay que confirmarlos contra el mapa de conexiones antes de
-alimentar motores. El ancho de vía se ajustó a 0.22 m para coincidir con el URDF. La constante de 0.5 m/s
+Estos valores fueron corregidos tras la prueba de Vic con ruedas en el aire del 7 de diciembre: **DIR = LOW en
+ambos motores para avanzar**. Los GPIO 32 y 33 corresponden al encoder derecho, no al motor izquierdo. El resto
+del mapa de conexiones sigue pendiente. El ancho de vía se ajustó a 0.22 m para coincidir con el URDF. La constante de 0.5 m/s
 conserva la **escala de PWM en lazo abierto** del programa original: no es una velocidad física medida ni una
 garantía de que el robot alcance ese valor. La Pi y el ESP32 acotan `v` y `w`, y el firmware limita ambas
 ruedas proporcionalmente para que el PWM quede dentro de su intervalo permitido.
