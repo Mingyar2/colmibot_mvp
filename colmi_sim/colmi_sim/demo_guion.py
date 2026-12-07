@@ -135,7 +135,7 @@ class Demo:
         self.pausa(2)
         self.api({'tipo': 'iniciar'})
         self.narrar('Patrulla iniciada desde el tablero')
-        self.esperar(lambda: self.alertas('robot1', {'obstruccion'}), 300, 'robot1 detenido por la persona')
+        self.esperar(lambda: self.alertas('robot1', {'obstruccion'}), 600, 'robot1 detenido por la persona')
         alerta = self.alertas('robot1', {'obstruccion'})[0]
         self.resultado['persona_alerta'] = alerta['que']
         self.resultado['persona_detiene'] = self.robot('robot1')['tarea'] == 'alerta'
@@ -169,7 +169,7 @@ class Demo:
         x, y = posicion
         self.resultado['barril_xy'] = [round(x, 2), round(y, 2)]
         self.poner('barril_principal', FUEL + 'OpenRobotics/models/Construction Barrel', x, y)
-        self.esperar(lambda: self.alertas('robot2', {'obstruccion', 'obstruccion_vista'}), 300,
+        self.esperar(lambda: self.alertas('robot2', {'obstruccion', 'obstruccion_vista'}), 600,
                      'robot2 detenido o esperando por el barril')
         alerta = self.alertas('robot2', {'obstruccion', 'obstruccion_vista'})[0]
         self.pausa(2)
