@@ -26,6 +26,7 @@
   <exec_depend>colmi_description</exec_depend>
   <exec_depend>colmi_patrulla</exec_depend>   <!-- poses_de_arranque -->
   <exec_depend>colmi_robot</exec_depend>      <!-- los nodos del robot y de la PC -->
+  <test_depend>python3-pytest</test_depend>
 
   <export>
     <build_type>ament_python</build_type>

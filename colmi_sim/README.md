@@ -27,3 +27,10 @@ ros2 launch colmi_sim sim_2robots.launch.py demo:=true   # presentación
 ```
 Argumentos útiles: `gui:=false`, `puerto_web:=8080`, `tablero:=false` (sin coordinador ni web),
 `robots:=robot1` (un solo robot).
+
+## M9: guion integrado
+
+`colmi_sim/demo_guion.py` pone una persona y un barril durante la ejecución, opera el tablero y comprueba
+que ambos robots continúen y regresen a base. El comando `bash tools/demo/demo.sh` lanza todo y guarda
+`launch.log`, `guion.txt` y `resultado.json` en `runs/m9/`. La aceptación exige dos `PASS` seguidos desde `main`;
+consulta [tools/demo/README.md](../tools/demo/README.md).

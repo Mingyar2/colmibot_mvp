@@ -1,7 +1,8 @@
-# colcon
+# colcon y corridas locales
 build/
 install/
 log/
+runs/
 
 # Python
 __pycache__/
