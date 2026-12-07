@@ -3,6 +3,7 @@ build/
 install/
 log/
 runs/
+/entrega/
 
 # Python
 __pycache__/
