@@ -7,9 +7,11 @@
 #define RMOT_PWM 25
 
 const float SEPARACION_RUEDAS = 0.22;
-const float VELOCIDAD_MAXIMA = 0.5;
+const float VELOCIDAD_LINEAL_MAXIMA = 0.5;
+const float VELOCIDAD_ANGULAR_MAXIMA = 2.0 * VELOCIDAD_LINEAL_MAXIMA / SEPARACION_RUEDAS;
 const unsigned long CADUCIDAD_COMANDO_MS = 500;
 const size_t LONGITUD_MAXIMA_TRAMA = 64;
+const size_t MAX_BYTES_POR_CICLO = 96;
 
 String entrada;
 bool descartarLinea = false;
@@ -23,18 +25,20 @@ void detenerMotores() {
 }
 
 void moverRobot(float velocidadLineal, float velocidadAngular) {
+  velocidadLineal = constrain(velocidadLineal, -VELOCIDAD_LINEAL_MAXIMA, VELOCIDAD_LINEAL_MAXIMA);
+  velocidadAngular = constrain(velocidadAngular, -VELOCIDAD_ANGULAR_MAXIMA, VELOCIDAD_ANGULAR_MAXIMA);
   float izquierda = velocidadLineal - (SEPARACION_RUEDAS / 2.0) * velocidadAngular;
   float derecha = velocidadLineal + (SEPARACION_RUEDAS / 2.0) * velocidadAngular;
   float mayor = max(abs(izquierda), abs(derecha));
 
-  if (mayor > VELOCIDAD_MAXIMA) {
-    float escala = VELOCIDAD_MAXIMA / mayor;
+  if (mayor > VELOCIDAD_LINEAL_MAXIMA) {
+    float escala = VELOCIDAD_LINEAL_MAXIMA / mayor;
     izquierda *= escala;
     derecha *= escala;
   }
 
-  int pwmIzquierda = (int)(izquierda / VELOCIDAD_MAXIMA * 255.0);
-  int pwmDerecha = (int)(derecha / VELOCIDAD_MAXIMA * 255.0);
+  int pwmIzquierda = constrain((int)(izquierda / VELOCIDAD_LINEAL_MAXIMA * 255.0), -255, 255);
+  int pwmDerecha = constrain((int)(derecha / VELOCIDAD_LINEAL_MAXIMA * 255.0), -255, 255);
   digitalWrite(LMOT_DIR, pwmIzquierda >= 0 ? HIGH : LOW);
   digitalWrite(RMOT_DIR, pwmDerecha >= 0 ? HIGH : LOW);
   analogWrite(LMOT_PWM, abs(pwmIzquierda));
@@ -54,6 +58,7 @@ void procesarTrama(String datos) {
   float w;
   char extra;
   if (sscanf(datos.c_str(), "%f,%f %c", &v, &w, &extra) != 2 || !isfinite(v) || !isfinite(w)) {
+    detenerMotores();
     return;
   }
   moverRobot(v, w);
@@ -71,8 +76,10 @@ void setup() {
 }
 
 void loop() {
-  while (Serial.available()) {
+  size_t bytesLeidos = 0;
+  while (Serial.available() && bytesLeidos < MAX_BYTES_POR_CICLO) {
     char c = Serial.read();
+    bytesLeidos++;
     if (c == '\n') {
       if (!descartarLinea) {
         procesarTrama(entrada);
@@ -85,6 +92,7 @@ void loop() {
       } else {
         entrada = "";
         descartarLinea = true;
+        detenerMotores();
       }
     }
   }

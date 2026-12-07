@@ -15,8 +15,9 @@ nodos superiores con `sim:=true`, pero deja el enlace serial fuera porque Gazebo
 ros2 launch colmi_robot robot.launch.py robot:=robot1 patrulla:=false vision:=false \
   puerto_serial:=/dev/ttyUSB0
 
-# Cuando existan odometría y sensores físicos: patrulla y visión.
-ros2 launch colmi_robot robot.launch.py robot:=robot1 rutas:=$HOME/laboratorio_rutas.yaml
+# Cuando existan odometría y sensores físicos: activar explícitamente patrulla y visión.
+ros2 launch colmi_robot robot.launch.py robot:=robot1 rutas:=$HOME/laboratorio_rutas.yaml \
+  patrulla:=true vision:=true
 
 # En la PC del operador
 ros2 launch colmi_robot central.launch.py rutas:=$PWD/colmi_sim/worlds/laboratorio_rutas.yaml   # http://<ip>:8080

@@ -2,7 +2,8 @@
 
 Convierte `/<robot>/cmd_vel` (`geometry_msgs/Twist`) en líneas seriales `v,w` a 115200 baudios.
 Es una integración del firmware y del puente proporcionados por Sergio, ampliada con reenvío periódico,
-paro al cerrar y watchdog de 0.5 s en el ESP32.
+paro al cerrar y watchdog de 0.5 s en el ESP32. **La Pi y el ESP32 deben usar los mismos baudios**; si se
+cambia el parámetro `baudios` en ROS, también hay que cambiar `Serial.begin` y volver a cargar el firmware.
 
 **Alcance actual: solo movimiento.** El firmware todavía no entrega encoders, IMU ni TOF; por tanto este
 paquete no publica `odom`, `imu` ni `tof/*` y no habilita todavía la patrulla autónoma física.
@@ -16,9 +17,11 @@ paquete no publica `odom`, `imu` ni `tof/*` y no habilita todavía la patrulla a
 | Motor derecho, dirección | 26 |
 | Motor derecho, PWM | 25 |
 
-Estos valores vienen de `comibot_twist.ino.ino`. Hay que confirmarlos contra el Excel de conexiones antes de
-alimentar motores. El ancho de vía se ajustó a 0.22 m para coincidir con el URDF; la velocidad máxima sigue
-siendo 0.5 m/s y el firmware limita ambas ruedas proporcionalmente.
+Estos valores vienen de `comibot_twist.ino.ino`. Hay que confirmarlos contra el mapa de conexiones antes de
+alimentar motores. El ancho de vía se ajustó a 0.22 m para coincidir con el URDF. La constante de 0.5 m/s
+conserva la **escala de PWM en lazo abierto** del programa original: no es una velocidad física medida ni una
+garantía de que el robot alcance ese valor. La Pi y el ESP32 acotan `v` y `w`, y el firmware limita ambas
+ruedas proporcionalmente para que el PWM quede dentro de su intervalo permitido.
 
 ## Instalación
 
@@ -47,7 +50,10 @@ ros2 topic pub --once /robot1/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.05
 ```
 
 El puente deja de reenviar esa velocidad después de 0.5 s y manda cero; el ESP32 también frena por su propio
-watchdog si deja de recibir tramas válidas. Al cerrar el nodo con `Ctrl+C` envía otra orden de paro.
+watchdog si deja de recibir tramas válidas, incluso si sigue llegando tráfico inválido. Un comando no finito
+provoca un paro inmediato en ambos extremos. Al cerrar el nodo con `Ctrl+C` envía otra orden de paro.
+Patrulla y visión están desactivadas por defecto en el launch físico y deben activarse explícitamente solo
+cuando existan sus sensores.
 
 Antes de la primera prueba hay que confirmar pines, alimentación, tierra común, sentido de giro de cada motor
 y el nombre real del puerto (`/dev/ttyUSB0`, `/dev/ttyACM0`, etc.). No probar en el suelo hasta verificar el

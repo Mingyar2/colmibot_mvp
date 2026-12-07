@@ -143,8 +143,8 @@ ARGUMENTOS = [
     DeclareLaunchArgument('x', default_value='', description='pose de arranque'),
     DeclareLaunchArgument('y', default_value='0.0'),
     DeclareLaunchArgument('yaw', default_value='0.0'),
-    DeclareLaunchArgument('patrulla', default_value='true', description='localizador ArUco + navegador'),
-    DeclareLaunchArgument('vision', default_value='true', description='detector YOLO + guardián'),
+    DeclareLaunchArgument('patrulla', default_value='false', description='localizador ArUco + navegador'),
+    DeclareLaunchArgument('vision', default_value='false', description='detector YOLO + guardián'),
     DeclareLaunchArgument('imgsz', default_value='', description='entrada del modelo YOLO (vacío = 320)'),
     DeclareLaunchArgument('entorno', default_value='', description='modelo YOLO por entorno (vacío = default '
                           'del nodo; coco = respaldo para el robot real)'),
