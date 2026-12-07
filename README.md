@@ -20,3 +20,11 @@ El acuerdo de comunicación entre nodos está en [`docs/TOPICOS.md`](docs/TOPICO
    foto en el tablero y el operador pulsa "continuar" (visión y tablero).
 3. Un barril bloquea el pasillo: el coordinador avisa y el otro robot espera
    hasta que se quita (coordinación).
+
+Con F5 y V6 integrados, la demo M9 se ejecuta con:
+
+```bash
+bash tools/demo/demo.sh
+```
+
+El guion y la verificación de aceptación están en [tools/demo/README.md](tools/demo/README.md).

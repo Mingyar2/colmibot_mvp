@@ -29,6 +29,7 @@ setup(
     entry_points={
         'console_scripts': [
             'tof_sim = colmi_sim.tof_sim:main',
+            'demo_guion = colmi_sim.demo_guion:main',
         ],
     },
 )
