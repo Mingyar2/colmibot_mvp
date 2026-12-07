@@ -41,7 +41,9 @@ con `robot`, `orden`, `pausa`, `punto`, `n_puntos`, `sin_avance_s` y, si hay pos
 va a `cmd_vel_entrada` (el guardián frena) o directo a `cmd_vel` cuando no hay visión: lo decide `robot.launch.py`.
 
 **La vuelta completa son dos órdenes**, igual que en v2.0: `principal` termina en la puerta de la base
-(`base: puerta_x` sobre el carril oeste) y `base` mete al robot a su lugar. El coordinador las encadena.
+(`base: puerta_x` sobre el carril oeste). Para meter al robot a su lugar se usa una segunda orden, `base`; el
+coordinador la envía cuando el operador pide regresar a base. Durante la patrulla continua, al terminar `principal`
+comienza otra vuelta.
 
 **Girar en su lugar.** Si el rumbo difiere más de `giro_entrar_rad` (0.25) el robot gira quieto hasta bajar de
 `giro_salir_rad` (0.05); al avanzar, el giro se limita a `w_avance` (0.25 rad/s). Medido en Gazebo en el proyecto
