@@ -1,4 +1,4 @@
-# colcon, corridas y paquetes de entrega locales
+# colcon y corridas locales
 build/
 install/
 log/
