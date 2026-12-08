@@ -1,9 +1,12 @@
 """Pruebas del formato serial y de la caducidad de velocidades."""
+import math
+
 import pytest
 
 from colmi_driver.serial_bridge import (
     VELOCIDAD_ANGULAR_MAXIMA,
     ComandoVelocidad,
+    distancia_tof_m,
     trama_velocidad,
 )
 
@@ -43,3 +46,15 @@ def test_comando_invalido_detiene_de_inmediato():
     with pytest.raises(ValueError):
         comando.actualizar(float('nan'), 0.0, 10.2)
     assert comando.vigente(10.2) == (0.0, 0.0)
+
+
+def test_telemetria_tof_convierte_milimetros_a_metros():
+    assert distancia_tof_m('TOF,500') == 0.5
+    assert distancia_tof_m('TOF,2000\r') == 2.0
+    assert distancia_tof_m('otro,500') is None
+
+
+def test_telemetria_tof_invalida_es_nan():
+    assert math.isnan(distancia_tof_m('TOF,-1'))
+    assert math.isnan(distancia_tof_m('TOF,8190'))
+    assert math.isnan(distancia_tof_m('TOF,texto'))

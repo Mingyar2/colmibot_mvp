@@ -28,3 +28,16 @@ bash tools/demo/demo.sh
 ```
 
 El guion y la verificación de aceptación están en [tools/demo/README.md](tools/demo/README.md).
+
+## Minidemo aparte: un robot en un salón
+
+`colmi_demo` es una versión independiente y más simple: un robot recorre 3.5 m, registra objetos
+confirmados con foto y frena por distancia o TOF frontal. No usa la patrulla, el coordinador ni el tablero.
+
+```bash
+ros2 launch colmi_demo demo_salon_sim.launch.py \
+  python_yolo:=$PWD/colmi_vision/venv/bin/python directorio_salida:=$PWD/runs/demo_salon
+```
+
+La ejecución y la preparación todavía pendiente del robot físico están en
+[colmi_demo/README.md](colmi_demo/README.md).

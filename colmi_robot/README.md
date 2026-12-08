@@ -25,6 +25,7 @@ ros2 launch colmi_robot central.launch.py rutas:=$PWD/colmi_sim/worlds/laborator
 La pose de arranque la pasa la simulación (`x`, `y`, `yaw`); sin ellas arranca en (0, 0, 0).
 
 `colmi_driver` actualmente solo lleva `cmd_vel` a los motores y frena por watchdog. **Todavía no publica
-encoders/odometría, IMU ni TOF**, así que la patrulla autónoma física sigue pendiente. También falta integrar
+encoders/odometría e IMU**, así que la patrulla autónoma física sigue pendiente. El TOF frontal opcional se
+añadió para la minidemo D3, pero falta configurar sus pines y probarlo en hardware. También falta integrar
 la cámara. Las precauciones y el firmware están en [colmi_driver/README.md](../colmi_driver/README.md); los
 tópicos que esperan los nodos están en [docs/TOPICOS.md](../docs/TOPICOS.md).

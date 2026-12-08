@@ -2,7 +2,7 @@
 
   ros2 launch colmi_robot robot.launch.py robot:=robot1 x:=0.0 y:=0.0 yaw:=0.0      # en la Pi
 La simulación lo incluye por robot con sim:=true (y pone ella el modelo, los sensores simulados y su TF).
-En el real, colmi_driver añade movimiento por cmd_vel; encoders, IMU y TOF siguen pendientes.
+En el real, colmi_driver añade movimiento por cmd_vel y TOF frontal opcional; encoders e IMU siguen pendientes.
 """
 import importlib.util
 import os

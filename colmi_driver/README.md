@@ -5,8 +5,11 @@ Es una integración del firmware y del puente proporcionados por Sergio, ampliad
 paro al cerrar y watchdog de 0.5 s en el ESP32. **La Pi y el ESP32 deben usar los mismos baudios**; si se
 cambia el parámetro `baudios` en ROS, también hay que cambiar `Serial.begin` y volver a cargar el firmware.
 
-**Alcance actual: solo movimiento.** El firmware todavía no entrega encoders, IMU ni TOF; por tanto este
-paquete no publica `odom`, `imu` ni `tof/*` y no habilita todavía la patrulla autónoma física.
+**Alcance actual: movimiento y TOF frontal opcional para la minidemo.** El firmware no entrega encoders ni IMU;
+por tanto este paquete no publica `odom` ni `imu` y no habilita todavía la patrulla autónoma física. Cuando se
+configura el VL53L0X, el firmware envía `TOF,<milímetros>` y el puente publica `tof/frente` (`sensor_msgs/Range`).
+El TOF está desactivado por omisión hasta confirmar sus pines; `TOF,-1` y lecturas fuera de 0.03–2.0 m se publican
+como NaN para que el consumidor bloquee el avance.
 
 ## Pines del firmware
 
@@ -28,6 +31,8 @@ ruedas proporcionalmente para que el PWM quede dentro de su intervalo permitido.
 
 El firmware está en `firmware/comibot_twist/comibot_twist.ino`. Abrirlo con Arduino IDE, seleccionar el modelo
 exacto de ESP32 y cargarlo por USB. La compilación todavía no se ha verificado porque falta confirmar esa placa.
+Para la minidemo hace falta además la biblioteca `Adafruit_VL53L0X`, confirmar `TOF_SDA`, `TOF_SCL` y `TOF_XSHUT`,
+y poner `TOF_HABILITADO=true`; si no, el firmware conserva el movimiento pero no envía telemetría TOF.
 
 En la Raspberry Pi hace falta `python3-serial`, ROS 2 Jazzy y el workspace compilado:
 

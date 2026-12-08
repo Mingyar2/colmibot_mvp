@@ -8,6 +8,7 @@ from geometry_msgs.msg import Twist
 from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from sensor_msgs.msg import Range
 
 VELOCIDAD_LINEAL_MAXIMA = 0.5
 SEPARACION_RUEDAS = 0.22
@@ -28,6 +29,17 @@ def trama_velocidad(v, w):
     """Genera una línea v,w validada y acotada para el firmware."""
     v, w = acotar_velocidades(v, w)
     return f'{v:.4f},{w:.4f}\n'.encode('ascii')
+
+
+def distancia_tof_m(linea):
+    """Convierte TOF,<mm>; None para otros mensajes y NaN para lectura inválida."""
+    if not linea.startswith('TOF,'):
+        return None
+    try:
+        milimetros = float(linea[4:].strip())
+    except ValueError:
+        return math.nan
+    return milimetros / 1000.0 if math.isfinite(milimetros) and 0 <= milimetros <= 2000 else math.nan
 
 
 class ComandoVelocidad:
@@ -72,6 +84,9 @@ class SerialBridge(Node):
         if not math.isfinite(frecuencia) or frecuencia <= 0:
             raise ValueError('La frecuencia de reenvío debe ser finita y positiva')
         self.comando = ComandoVelocidad(caducidad)
+        self.publicar_tof = self.declare_parameter('publicar_tof', True).value
+        self.buffer_serial = bytearray()
+        self.pub_tof = self.create_publisher(Range, 'tof/frente', 10) if self.publicar_tof else None
         self.serie = serial.Serial(puerto, baudios, timeout=0, write_timeout=0.2)
         self.subscription = self.create_subscription(Twist, 'cmd_vel', self.recibir_velocidad, 1)
         self.reloj_monotonico = Clock(clock_type=ClockType.STEADY_TIME)
@@ -90,6 +105,34 @@ class SerialBridge(Node):
     def reenviar(self):
         v, w = self.comando.vigente(time.monotonic())
         self.serie.write(trama_velocidad(v, w))
+        self.leer_telemetria()
+
+    def leer_telemetria(self):
+        if not self.publicar_tof:
+            return
+        disponibles = min(self.serie.in_waiting, 256)
+        if disponibles:
+            self.buffer_serial.extend(self.serie.read(disponibles))
+        if len(self.buffer_serial) > 512:
+            del self.buffer_serial[:-64]
+        while b'\n' in self.buffer_serial:
+            linea, _, resto = self.buffer_serial.partition(b'\n')
+            self.buffer_serial = bytearray(resto)
+            distancia = distancia_tof_m(linea.decode('ascii', errors='ignore').strip())
+            if distancia is not None:
+                self.publicar_distancia(distancia)
+
+    def publicar_distancia(self, distancia):
+        msg = Range()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        robot = self.get_namespace().strip('/')
+        msg.header.frame_id = f'{robot}/tof_frente_link' if robot else 'tof_frente_link'
+        msg.radiation_type = Range.INFRARED
+        msg.field_of_view = math.radians(25.0)
+        msg.min_range = 0.03
+        msg.max_range = 2.0
+        msg.range = distancia if msg.min_range <= distancia <= msg.max_range else math.nan
+        self.pub_tof.publish(msg)
 
     def detener(self):
         self.comando.reiniciar()
