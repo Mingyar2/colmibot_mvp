@@ -107,6 +107,37 @@ def test_pausa_reanudar_y_ruta_nueva_reinician_la_cuenta(banco):
     assert banco.n.estado == 'sin_avance'
 
 
+def test_manual_reenvia_el_mando_y_frena_si_deja_de_llegar(banco):
+    """En manual deja su ruta, reenvía cmd_vel_manual y, a los 0.5 s del reloj ROS sin comandos, manda alto."""
+    from geometry_msgs.msg import Twist
+    banco.orden(tipo='principal')
+    banco.ciclos(0.1)
+    banco.orden(tipo='manual')
+    banco.v.clear()
+    banco.ciclos(1.0)
+    assert banco.n.estado == 'manual' and banco.v == []      # ya no sigue la ruta
+    t = Twist()
+    t.linear.x = 0.2
+    banco.n.on_manual(t)
+    assert banco.v == [0.2]
+    banco.ciclos(0.45)
+    assert banco.v == [0.2]                                    # todavía dentro del margen
+    banco.ciclos(0.1)
+    assert banco.v == [0.2, 0.0]                               # hombre muerto: alto una sola vez
+    banco.ciclos(1.0)
+    assert banco.v == [0.2, 0.0]
+    banco.orden(tipo='automatico')
+    assert banco.n.estado == 'navegando' and not banco.n.manual
+
+
+def test_fuera_de_manual_ignora_el_mando(banco):
+    from geometry_msgs.msg import Twist
+    t = Twist()
+    t.linear.x = 0.2
+    banco.n.on_manual(t)
+    assert banco.v == []
+
+
 @pytest.mark.parametrize('primera, segunda', [(signal.SIGINT, None), (signal.SIGTERM, None),
                                               (signal.SIGINT, signal.SIGINT), (signal.SIGTERM, signal.SIGINT)])
 def test_la_senal_de_cierre_publica_un_twist_nulo_con_ros_activo(primera, segunda, monkeypatch):

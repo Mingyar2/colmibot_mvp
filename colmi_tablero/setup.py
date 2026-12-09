@@ -14,6 +14,7 @@ setup(
         ('share/' + package_name + '/web', glob('web/*')),     # la pagina del operador
     ],
     install_requires=['setuptools'],
+    tests_require=['pytest'],
     zip_safe=True,
     maintainer='Victor',
     maintainer_email='victor@colmibot.local',

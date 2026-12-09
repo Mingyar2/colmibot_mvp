@@ -35,9 +35,10 @@ TF `world -> <r>/odom` la publica el localizador; con `patrulla:=false` sigue la
 | `puntos` (`puntos`, `yaw`) | ruta explícita en el marco `world` |
 | `detener` · `pausa` · `reanudar` | cancela la ruta · se queda quieto conservándola · sigue |
 | `mirar` (`yaw`) · `fin_mirar` | voltea en su lugar y se queda viendo · sigue donde iba |
+| `manual` · `automatico` | deja de seguir su ruta y reenvía lo que llega por `cmd_vel_manual` (el tablero) · vuelve a su ruta |
 
 `nav/estado` (2 Hz y en cada cambio): `libre`, `navegando`, `pausa`, `sin_avance`, `llego`, `mirando`, `observando`,
-con `robot`, `orden`, `pausa`, `punto`, `n_puntos`, `sin_avance_s` y, si hay pose, `x`, `y`, `yaw` y `tramo`. La salida
+`manual`, con `robot`, `orden`, `pausa`, `manual`, `punto`, `n_puntos`, `sin_avance_s` y, si hay pose, `x`, `y`, `yaw` y `tramo`. La salida
 va a `cmd_vel_entrada` (el guardián frena) o directo a `cmd_vel` cuando no hay visión: lo decide `robot.launch.py`.
 
 **La vuelta completa son dos órdenes**, igual que en v2.0: `principal` termina en la puerta de la base
@@ -56,6 +57,13 @@ una simulación lenta o pausada no da avisos falsos. `pausa` no cuenta; `reanuda
 empiezan la cuenta de nuevo. En el robot real el reloj ROS es la hora del sistema: un ajuste brusco de hora puede dar
 un aviso falso momentáneo o retrasar uno real.
 
+**Control manual.** Con `manual`, el navegador reenvía a su salida (al guardián, que sigue frenando ante
+obstáculos) cada `Twist` de `cmd_vel_manual`. Hombre muerto: si pasan `manual_timeout_s` (0.5 s del reloj ROS) sin
+comandos, manda un alto una vez. El coordinador lo activa con las órdenes del tablero `tomar_control` y
+`devolver_control`; "Detener todo" y "A la base" también lo devuelven a automático. Al
+devolverlo, la ruta se calcula otra vez desde donde quedó el robot (robot1 empieza otra vuelta); si está fuera de los
+pasillos, sigue en manual hasta que se le lleve a uno.
+
 **Cierre.** Con SIGINT (Ctrl+C o el cierre del launch) o SIGTERM (`kill`), el navegador publica un `Twist` nulo con
 ROS todavía activo y termina con código 0. `main` no usa el manejador de señales de rclpy (la idea es del guardián):
 las dos señales solo piden salir del ciclo, que gira con `spin_once` con límite de tiempo para atenderlas aunque no
@@ -65,7 +73,8 @@ destruye de inmediato, con la máquina cargada el mensaje a veces no llega. No c
 la pérdida de comunicación: ahí el robot depende de quien reciba la velocidad (el guardián frena si deja de recibir
 comandos).
 
-**Desviación respecto de `PLAN_MVP.md` (pendiente de acordar con Mingyar).** El plan pedía quitar
+**Desviación respecto de `PLAN_MVP.md` (pendiente de acordar con Mingyar).** *Actualización: el control manual
+volvió (ver "Control manual"); lo que sigue describe cómo estaba antes.* El plan pedía quitar
 `manual`/`automatico`, `mirar`/`fin_mirar`, `puntos` y `on_manual`. F5 quita solo lo del mando: las órdenes
 `manual` y `automatico`, `on_manual`, la suscripción a `cmd_vel_manual`, el hombre muerto (`manual_timeout_s`), el
 estado `manual` y el campo `manual` de `nav/estado`.

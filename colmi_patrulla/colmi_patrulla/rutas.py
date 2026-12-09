@@ -68,9 +68,34 @@ class Grafo:
             return []
         return [(self.x_puerta, y), (self.x_puerta, self.carril_hacia(self.x_puerta, x_destino))]
 
+    def lugar(self, x, y):
+        """Donde esta (x, y): 'principal', el id de un secundario, 'base' o None (fuera de los pasillos, como un salon:
+        desde ahi no hay ruta segura)."""
+        oeste, este = self.carril['oeste'], self.carril['este']
+        if self.x_ini <= x <= self.x_fin + MARGEN_EXTREMO and oeste - 0.6 <= y <= este + 0.6:
+            return 'principal'
+        for sid, s in self.secundarios.items():
+            ys = sorted((float(s['y_entrada']), float(s['y_fin'])))
+            if abs(x - float(s['x'])) <= float(s['ancho']) / 2 + 0.3 and ys[0] - 0.3 <= y <= ys[1] + 0.3:
+                return sid
+        bases = [b for b in self.base.values() if isinstance(b, dict)]
+        if bases and min(float(b['x']) for b in bases) - 0.5 <= x <= self.x_puerta + 0.3 \
+                and min(float(b['y']) for b in bases) - 0.5 <= y <= este:
+            return 'base'
+        return None
+
+    def salida_de_secundario(self, x, y, x_destino):
+        """Si esta dentro de un secundario: por su eje hasta el carril (en linea recta toparia con muros o mesas)."""
+        s = self.secundarios.get(self.lugar(x, y))
+        if s is None:
+            return []
+        xs = float(s['x'])
+        eje = [(xs, y)] if abs(x - xs) > 0.3 else []
+        return eje + [(xs, self.carril_hacia(xs, x_destino))]
+
     def desde(self, robot, x, y, x_destino):
         """(puntos de salida de la base o [], x, y desde donde sigue la ruta)."""
-        s = self.salida_de_base(robot, x, y, x_destino)
+        s = self.salida_de_base(robot, x, y, x_destino) or self.salida_de_secundario(x, y, x_destino)
         return (s, *s[-1]) if s else ([], x, y)
 
     def tramo_de(self, x):
@@ -90,7 +115,10 @@ class Grafo:
             return pts, None
         if orden == 'base':
             b = self.base[robot]
-            pts = self.al_carril(x, y, self.x_puerta) if x > self.x_puerta + 0.3 else []
+            pts = self.salida_de_secundario(x, y, self.x_puerta)
+            if pts:
+                x, y = pts[-1]
+            pts += self.al_carril(x, y, self.x_puerta) if x > self.x_puerta + 0.3 else []
             pts += [(self.x_puerta, float(b['y'])), (float(b['x']), float(b['y']))]
             return pts, float(b.get('yaw', 0.0))
         if orden.startswith('cruce:'):
