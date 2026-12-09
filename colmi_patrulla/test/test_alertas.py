@@ -165,3 +165,63 @@ def test_obstaculo_al_fondo_del_secundario_es_aviso_y_regresa(entorno):
     assert e.coordinador.r['robot2']['tarea'] == 'mision'
     esperar(e.executor, lambda: any(o.get('tipo') == 'puntos' for o in e.ordenes['robot2']))
     assert not any(o.get('tipo') == 'pausa' for o in e.ordenes['robot2'])
+
+
+def test_tomar_y_devolver_control_desde_tablero(entorno):
+    """El tablero toma el control de robot2 (navegador en manual) y lo devuelve; detener también lo quita."""
+    e = entorno
+    c = e.coordinador
+    c.activa = True
+    c.r['robot2']['tarea'], c.r['robot2']['sec'] = 'mision', 'S1'
+    e.tablero.publish(String(data=json.dumps({'tipo': 'tomar_control', 'robot': 'robot2'})))
+    esperar(e.executor, lambda: any(o.get('tipo') == 'manual' for o in e.ordenes['robot2']))
+    assert c.r['robot2']['tarea'] == 'manual'
+    esperar(e.executor, lambda: any(est['robots']['robot2'].get('manual') for est in e.estados))
+    assert not any(o.get('tipo') == 'manual' for o in e.ordenes['robot1'])
+
+    e.tablero.publish(String(data=json.dumps({'tipo': 'devolver_control', 'robot': 'robot2'})))
+    esperar(e.executor, lambda: any(o.get('tipo') == 'automatico' for o in e.ordenes['robot2']))
+    assert c.r['robot2']['tarea'] == 'mision'
+
+    e.tablero.publish(String(data=json.dumps({'tipo': 'tomar_control', 'robot': 'robot2'})))
+    esperar(e.executor, lambda: c.r['robot2']['tarea'] == 'manual')
+    e.ordenes['robot2'].clear()
+    e.tablero.publish(String(data=json.dumps({'tipo': 'detener'})))
+    esperar(e.executor, lambda: any(o.get('tipo') == 'automatico' for o in e.ordenes['robot2']))
+    assert c.r['robot2']['tarea'] == 'inactivo' and 'tarea_previa' not in c.r['robot2']
+
+
+def test_robot_desconocido_no_cambia_nada(entorno):
+    e = entorno
+    e.tablero.publish(String(data=json.dumps({'tipo': 'tomar_control', 'robot': 'robot9'})))
+    e.tablero.publish(String(data=json.dumps({'tipo': 'tomar_control'})))
+    for _ in range(10):
+        e.executor.spin_once(timeout_sec=0.05)
+    assert all(rr['tarea'] != 'manual' for rr in e.coordinador.r.values())
+
+
+def test_devolver_control_calcula_la_ruta_otra_vez(entorno):
+    """Dentro de un pasillo se replanea antes de volver a automático; fuera de los pasillos sigue en manual."""
+    e = entorno
+    c = e.coordinador
+    c.activa = True
+    c.r['robot1']['tarea'], c.r['robot1']['tarea_previa'] = 'manual', 'mision'
+    publicar_nav(e, 'robot1', 'manual', x=14.0, y=22.0)           # en un salón
+    esperar(e.executor, lambda: c.pose('robot1') is not None)
+    c.orden_devolver_control('robot1')
+    assert c.r['robot1']['tarea'] == 'manual'
+    publicar_nav(e, 'robot1', 'manual', x=9.31, y=-2.5)           # en S3
+    esperar(e.executor, lambda: c.pose('robot1')[1] == -2.5)
+    e.ordenes['robot1'].clear()
+    c.orden_devolver_control('robot1')
+    esperar(e.executor, lambda: len(e.ordenes['robot1']) >= 3)
+    assert [o['tipo'] for o in e.ordenes['robot1']] == ['principal', 'reanudar', 'automatico']
+    assert c.r['robot1']['tarea'] == 'mision'
+
+
+def test_desde_un_secundario_la_ruta_sale_por_su_eje(entorno):
+    g = entorno.coordinador.grafo
+    assert g.ruta('principal', 'robot1', 9.8, -2.5)[0][:2] == [(9.31, -2.5), (9.31, g.carril['este'])]
+    assert g.ruta('base', 'robot1', 9.31, 12.0)[0][0] == (9.31, g.carril['oeste'])
+    assert g.en_pasillo(0.0, -1.07) and g.en_pasillo(5.0, 1.3) and g.en_pasillo(9.31, 12.0)
+    assert not g.en_pasillo(14.0, 22.0)

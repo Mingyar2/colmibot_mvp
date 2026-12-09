@@ -13,7 +13,7 @@ from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
-from colmi_patrulla.rutas import Grafo, MARGEN_FONDO
+from colmi_patrulla.rutas import MARGEN_FONDO, Grafo, en_principal, secundario_de
 
 QUIETO = ('alerta', 'manual')
 
@@ -46,19 +46,6 @@ def revisar_camino(celdas, x_ini, celda_m, x, xs, alcance, validez, ahora, permi
     if vencidas and abs(xs - x) > 0.5:
         return 'vencido', vencidas, sentido
     return 'libre', vistas
-
-
-def en_principal(grafo, y):
-    return grafo.carril['oeste'] - 1.6 <= y <= grafo.carril['este'] + 1.0
-
-
-def secundario_de(grafo, x, y):
-    for sid, secundario in grafo.secundarios.items():
-        ye, yf = float(secundario['y_entrada']), float(secundario['y_fin'])
-        if abs(x - float(secundario['x'])) <= float(secundario['ancho']) / 2 + 0.3 \
-                and min(ye, yf) - 0.3 <= y <= max(ye, yf):
-            return sid
-    return None
 
 
 def donde(grafo, x, y):
@@ -334,6 +321,52 @@ class Coordinador(Node):
             getattr(self, 'orden_' + tipo)()
         elif tipo == 'descartar':
             self.orden_descartar(orden)
+        elif tipo in ('tomar_control', 'devolver_control') and orden.get('robot') in self.robots:
+            getattr(self, 'orden_' + tipo)(orden['robot'])
+
+    def orden_tomar_control(self, r):
+        """El operador maneja el robot desde el tablero: el navegador deja su ruta y reenvia cmd_vel_manual."""
+        rr = self.r[r]
+        if rr['tarea'] == 'manual':
+            return
+        self.cancelar_verificacion(r)
+        self.ordenar(r, tipo='manual')
+        rr['tarea_previa'], rr['tarea'] = rr['tarea'], 'manual'
+        self.evento(f'{r}: control MANUAL desde el tablero')
+
+    def orden_devolver_control(self, r):
+        rr = self.r[r]
+        if rr['tarea'] != 'manual':
+            return
+        previa = rr.get('tarea_previa', 'inactivo')
+        if previa != 'inactivo' and self.fuera_de_pasillos(r):
+            self.evento(f'{r} sigue en MANUAL: esta fuera de los pasillos, llevalo a uno para devolver el control',
+                        'alerta')
+            return
+        rr.pop('tarea_previa', None)
+        alerta = self.alerta_de(r)
+        if alerta:
+            self.resolver(alerta, 'el operador devolvio el control')
+        if self.activa and previa != 'esperando_paso':
+            # la ruta se calcula otra vez desde donde quedo: la de antes empieza donde se tomo el control
+            rr['tarea'] = 'mision' if rr['sec'] or self.roles[r] == 1 else 'arrancar'
+            if self.roles[r] == 1:
+                self.ordenar(r, tipo='principal', **({'hasta': self.principal_hasta} if self.principal_hasta else {}))
+            elif rr['sec']:
+                rr.pop('sec_fin_forzado', None)
+                self.ordenar(r, tipo='secundario', id=rr['sec'])
+        else:
+            rr['tarea'] = previa if previa in ('base', 'esperando_paso') else 'inactivo'
+            if previa == 'base':
+                self.ordenar(r, tipo='base')
+        self.ordenar(r, tipo='reanudar')
+        self.ordenar(r, tipo='automatico')          # al final: que no alcance a seguir la ruta vieja
+        rr['t_detenido'] = None
+        self.evento(f'{r}: vuelve a AUTOMATICO ({rr["tarea"]})')
+
+    def fuera_de_pasillos(self, r):
+        p = self.pose(r)
+        return p is not None and not self.grafo.en_pasillo(p[0], p[1])
 
     def orden_iniciar(self):
         self.activa = True
@@ -353,9 +386,17 @@ class Coordinador(Node):
         for r in self.robots:
             self.cancelar_verificacion(r)
             rr = self.r[r]
-            rr['tarea'], rr['sec'], rr['pasos'] = ('base' if a_la_base else 'inactivo'), None, None
+            if rr['tarea'] == 'manual':                    # detener o ir a la base tambien quita el control manual
+                self.ordenar(r, tipo='automatico')
+                rr.pop('tarea_previa', None)
+            perdido = a_la_base and self.fuera_de_pasillos(r)
+            if perdido:
+                self.evento(f'{r} no va a la base: esta fuera de los pasillos, toma el control y llevalo',
+                            'alerta')
+            ir_a_base = a_la_base and not perdido
+            rr['tarea'], rr['sec'], rr['pasos'] = ('base' if ir_a_base else 'inactivo'), None, None
             self.ordenar(r, tipo='reanudar')
-            self.ordenar(r, tipo='base' if a_la_base else 'detener')
+            self.ordenar(r, tipo='base' if ir_a_base else 'detener')
         self.evento('Patrulla DETENIDA' + (': regresan a la base' if a_la_base else ''))
 
     def orden_descartar(self, orden):
@@ -712,7 +753,7 @@ class Coordinador(Node):
                          'nav': n.get('estado'), 'orden': n.get('orden'),
                          'x': n.get('x'), 'y': n.get('y'), 'yaw': n.get('yaw'),
                          'vivo': self.pose(r) is not None, 'guardian': rr['guardian'],
-                         'verificando': bool(rr['verif'])}
+                         'verificando': bool(rr['verif']), 'manual': rr['tarea'] == 'manual'}
         estado = {
             't': round(t, 1), 'activa': self.activa, 'validez_s': self.validez, 'robots': robots,
             'celdas': [{'x0': c['x0'], 'x1': c['x1'], 'estado': c['estado'], 'edad': edad(c['t']), 'por': c['por']}
