@@ -223,4 +223,5 @@ def test_desde_un_secundario_la_ruta_sale_por_su_eje(entorno):
     g = entorno.coordinador.grafo
     assert g.ruta('principal', 'robot1', 9.8, -2.5)[0][:2] == [(9.31, -2.5), (9.31, g.carril['este'])]
     assert g.ruta('base', 'robot1', 9.31, 12.0)[0][0] == (9.31, g.carril['oeste'])
-    assert g.lugar(0.0, -1.07) == 'base' and g.lugar(5.0, 1.3) == 'principal' and g.lugar(14.0, 22.0) is None
+    assert g.en_pasillo(0.0, -1.07) and g.en_pasillo(5.0, 1.3) and g.en_pasillo(9.31, 12.0)
+    assert not g.en_pasillo(14.0, 22.0)

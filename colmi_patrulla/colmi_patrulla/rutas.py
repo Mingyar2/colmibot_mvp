@@ -20,6 +20,19 @@ MARGEN_FONDO = 1.2          # no llegar hasta el muro del fondo de un secundario
 MARGEN_EXTREMO = 1.5        # ni hasta el muro del extremo este del principal
 
 
+def en_principal(grafo, y):
+    return grafo.carril['oeste'] - 1.6 <= y <= grafo.carril['este'] + 1.0
+
+
+def secundario_de(grafo, x, y):
+    for sid, secundario in grafo.secundarios.items():
+        ye, yf = float(secundario['y_entrada']), float(secundario['y_fin'])
+        if abs(x - float(secundario['x'])) <= float(secundario['ancho']) / 2 + 0.3 \
+                and min(ye, yf) - 0.3 <= y <= max(ye, yf):
+            return sid
+    return None
+
+
 class Grafo:
 
     def __init__(self, ruta_yaml=''):
@@ -68,28 +81,17 @@ class Grafo:
             return []
         return [(self.x_puerta, y), (self.x_puerta, self.carril_hacia(self.x_puerta, x_destino))]
 
-    def lugar(self, x, y):
-        """Donde esta (x, y): 'principal', el id de un secundario, 'base' o None (fuera de los pasillos, como un salon:
-        desde ahi no hay ruta segura)."""
-        oeste, este = self.carril['oeste'], self.carril['este']
-        if self.x_ini <= x <= self.x_fin + MARGEN_EXTREMO and oeste - 0.6 <= y <= este + 0.6:
-            return 'principal'
-        for sid, s in self.secundarios.items():
-            ys = sorted((float(s['y_entrada']), float(s['y_fin'])))
-            if abs(x - float(s['x'])) <= float(s['ancho']) / 2 + 0.3 and ys[0] - 0.3 <= y <= ys[1] + 0.3:
-                return sid
-        bases = [b for b in self.base.values() if isinstance(b, dict)]
-        if bases and min(float(b['x']) for b in bases) - 0.5 <= x <= self.x_puerta + 0.3 \
-                and min(float(b['y']) for b in bases) - 0.5 <= y <= este:
-            return 'base'
-        return None
+    def en_pasillo(self, x, y):
+        """Si esta en un pasillo o en la base. Fuera de ahi (p. ej. un salon) no hay ruta segura."""
+        en_base = x <= self.x_puerta + 0.3 and abs(y - self.carril['oeste']) < 3.0
+        return en_base or en_principal(self, y) or secundario_de(self, x, y) is not None
 
     def salida_de_secundario(self, x, y, x_destino):
         """Si esta dentro de un secundario: por su eje hasta el carril (en linea recta toparia con muros o mesas)."""
-        s = self.secundarios.get(self.lugar(x, y))
-        if s is None:
+        sid = secundario_de(self, x, y)
+        if sid is None or self.carril['oeste'] - 0.6 <= y <= self.carril['este'] + 0.6:     # ya esta en el carril
             return []
-        xs = float(s['x'])
+        xs = float(self.secundarios[sid]['x'])
         eje = [(xs, y)] if abs(x - xs) > 0.3 else []
         return eje + [(xs, self.carril_hacia(xs, x_destino))]
 

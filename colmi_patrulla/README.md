@@ -58,7 +58,7 @@ empiezan la cuenta de nuevo. En el robot real el reloj ROS es la hora del sistem
 un aviso falso momentáneo o retrasar uno real.
 
 **Control manual.** Con `manual`, el navegador reenvía a su salida (al guardián, que sigue frenando ante
-obstáculos) cada `Twist` de `cmd_vel_manual`. Hombre muerto: si pasan `manual_timeout_s` (0.5 s del reloj ROS) sin
+obstáculos) cada `Twist` de `cmd_vel_manual`. Hombre muerto: si pasan 0.5 s del reloj ROS sin
 comandos, manda un alto una vez. El coordinador lo activa con las órdenes del tablero `tomar_control` y
 `devolver_control`; "Detener todo" y "A la base" también lo devuelven a automático. Al
 devolverlo, la ruta se calcula otra vez desde donde quedó el robot (robot1 empieza otra vuelta); si está fuera de los

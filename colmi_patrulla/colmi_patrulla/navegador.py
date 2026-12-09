@@ -19,6 +19,8 @@ from std_msgs.msg import String
 from colmi_patrulla.geometria import angulo, yaw_de
 from colmi_patrulla.rutas import Grafo
 
+HOMBRE_MUERTO = 0.5     # s sin comandos del tablero en manual (se cerro o se cayo) -> alto
+
 
 class Navegador(Node):
 
@@ -34,8 +36,6 @@ class Navegador(Node):
         self.giro_entrar = p('giro_entrar_rad', 0.25).value
         self.giro_salir = p('giro_salir_rad', 0.05).value
         self.w_avance = p('w_avance', 0.25).value
-        # HOMBRE MUERTO del mando: si en manual dejan de llegar comandos (se cerro el tablero) -> alto
-        self.manual_timeout = p('manual_timeout_s', 0.5).value
         self.t_manual, self.manual_frenado = 0.0, True
         self.girando = False
         salida = p('salida', 'cmd_vel_entrada').value
@@ -147,10 +147,10 @@ class Navegador(Node):
         self.pose = self.leer_pose()
         if self.manual:
             self.cambiar('manual')
-            if not self.manual_frenado and self.ahora() - self.t_manual > self.manual_timeout:
-                self.pub.publish(Twist())       # el guardian repetiria el ultimo comando del mando para siempre
+            if not self.manual_frenado and self.ahora() - self.t_manual > HOMBRE_MUERTO:
+                self.pub.publish(Twist())       # sin vision no hay guardian que frene
                 self.manual_frenado = True
-                self.get_logger().warn(f'manual: {self.manual_timeout} s sin comandos del mando -> ALTO')
+                self.get_logger().warn(f'manual: {HOMBRE_MUERTO} s sin comandos del mando -> ALTO')
             return
         if self.pausa and (self.puntos or self.mirar_yaw is not None):
             self.pub.publish(Twist())

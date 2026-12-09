@@ -13,7 +13,7 @@ from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
-from colmi_patrulla.rutas import Grafo, MARGEN_FONDO
+from colmi_patrulla.rutas import MARGEN_FONDO, Grafo, en_principal, secundario_de
 
 QUIETO = ('alerta', 'manual')
 
@@ -46,19 +46,6 @@ def revisar_camino(celdas, x_ini, celda_m, x, xs, alcance, validez, ahora, permi
     if vencidas and abs(xs - x) > 0.5:
         return 'vencido', vencidas, sentido
     return 'libre', vistas
-
-
-def en_principal(grafo, y):
-    return grafo.carril['oeste'] - 1.6 <= y <= grafo.carril['este'] + 1.0
-
-
-def secundario_de(grafo, x, y):
-    for sid, secundario in grafo.secundarios.items():
-        ye, yf = float(secundario['y_entrada']), float(secundario['y_fin'])
-        if abs(x - float(secundario['x'])) <= float(secundario['ancho']) / 2 + 0.3 \
-                and min(ye, yf) - 0.3 <= y <= max(ye, yf):
-            return sid
-    return None
 
 
 def donde(grafo, x, y):
@@ -379,7 +366,7 @@ class Coordinador(Node):
 
     def fuera_de_pasillos(self, r):
         p = self.pose(r)
-        return p is not None and self.grafo.lugar(p[0], p[1]) is None
+        return p is not None and not self.grafo.en_pasillo(p[0], p[1])
 
     def orden_iniciar(self):
         self.activa = True

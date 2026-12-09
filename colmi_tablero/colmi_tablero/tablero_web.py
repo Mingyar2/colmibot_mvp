@@ -170,8 +170,7 @@ class Tablero(Node):
         }
 
     def info(self):
-        return {'seleccionado': self.seleccionado, 'camara': self.camara, 'mando_activo': self.mando_activo,
-                'fuente': self.fuente,
+        return {'seleccionado': self.seleccionado, 'camara': self.camara, 'fuente': self.fuente,
                 'topico_video': self.topico_cam,
                 'video_vivo': time.monotonic() - self.t_img < 2.0}
 
