@@ -126,14 +126,35 @@ function actualizarMapa(){
 const TAREAS = {inactivo:'inactivo', arrancar:'arrancando', mision:'en misión', elegir:'eligiendo pasillo',
   esperando_paso:'esperando paso', alerta:'DETENIDO por obstrucción', manual:'control manual', base:'a la base'};
 const PAPEL = {principal:'principal', secundarios:'secundarios'};
+const tarjetas = {};
+// La tarjeta y su botón se crean una sola vez: si se rehicieran con cada estado, un clic a medias se perdería.
+function tarjeta(nombre){
+  if (tarjetas[nombre]) return tarjetas[nombre];
+  const caja = document.createElement('div');
+  caja.innerHTML = `<button class="nombre" title="Ver su cámara">${esc(nombre)}</button><small></small><small></small><button class="control"></button>`;
+  const [que, estado] = caja.querySelectorAll('small'), boton = caja.querySelector('.control');
+  boton.onclick = e => {
+    e.stopPropagation();                                  // no es un clic en la tarjeta
+    orden({tipo: T.robots[nombre].manual ? 'devolver_control' : 'tomar_control', robot: nombre});
+  };
+  caja.onclick = async () => { await orden({robot: nombre}, '/api/camara'); pintarRobots(); };   // ver su cámara
+  $('robots').appendChild(caja);
+  return tarjetas[nombre] = {caja, que, estado, boton};
+}
 function pintarRobots(){
-  $('robots').innerHTML = Object.entries(T.robots).map(([nombre, r]) => {
+  const camara = WEB ? WEB.camara : 'robot1';
+  for (const [nombre, r] of Object.entries(T.robots)){
+    const t = tarjeta(nombre);
     const que = r.verificando ? 'revisando el principal' : (TAREAS[r.tarea] || r.tarea) + (r.sec ? ' ' + r.sec : '');
-    const estado = r.vivo ? (r.guardian || 'navegador: ' + (r.nav || '—')) : 'sin datos';
-    return `<div class="robot${r.tarea === 'alerta' ? ' detenido' : ''}"><b>${esc(nombre)}</b>` +
-      `<small>${esc(PAPEL[r.papel] || '—')} · ${esc(que)}</small><small>${esc(estado)}</small></div>`;
-  }).join('');
-  $('fuente-txt').textContent = WEB ? `Cámara de robot1 · ${WEB.video_vivo ? 'en vivo' : 'sin video'}` : '';
+    t.caja.className = 'robot' + (r.tarea === 'alerta' ? ' detenido' : '') + (r.manual ? ' manual' : '') + (nombre === camara ? ' vista' : '');
+    t.que.textContent = `${PAPEL[r.papel] || '—'} · ${que}`;
+    t.estado.textContent = r.vivo ? (r.guardian || 'navegador: ' + (r.nav || '—')) : 'sin datos';
+    t.boton.textContent = r.manual ? 'Devolver control' : 'Tomar control';
+    t.boton.className = r.manual ? 'control peligro' : 'control';
+  }
+  $('video').alt = `Cámara en vivo de ${camara}`;
+  $('fuente-txt').textContent = WEB ? `Cámara de ${camara} · ${WEB.video_vivo ? 'en vivo' : 'sin video'}` : '';
+  $('mando-txt').textContent = enManual() ? `Manejando ${WEB.seleccionado}: flechas o WASD` : '';
 }
 
 const TIPOS = {obstruccion:'Obstrucción — robot detenido', obstruccion_vista:'Obstrucción vista', aviso:'Aviso (fondo del pasillo)'};

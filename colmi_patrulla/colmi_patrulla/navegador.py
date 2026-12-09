@@ -19,6 +19,8 @@ from std_msgs.msg import String
 from colmi_patrulla.geometria import angulo, yaw_de
 from colmi_patrulla.rutas import Grafo
 
+HOMBRE_MUERTO = 0.5     # s sin comandos del tablero en manual (se cerro o se cayo) -> alto
+
 
 class Navegador(Node):
 
@@ -34,6 +36,7 @@ class Navegador(Node):
         self.giro_entrar = p('giro_entrar_rad', 0.25).value
         self.giro_salir = p('giro_salir_rad', 0.05).value
         self.w_avance = p('w_avance', 0.25).value
+        self.t_manual, self.manual_frenado = 0.0, True
         self.girando = False
         salida = p('salida', 'cmd_vel_entrada').value
         self.marco_base = f'{self.robot}/base_footprint' if self.get_namespace() != '/' else 'base_footprint'
@@ -44,11 +47,13 @@ class Navegador(Node):
         self.pub = self.create_publisher(Twist, salida, 10)
         self.pub_estado = self.create_publisher(String, 'nav/estado', 10)
         self.create_subscription(String, 'nav/orden', self.on_orden, 10)
+        self.create_subscription(Twist, 'cmd_vel_manual', self.on_manual, 10)
 
         self.puntos, self.yaw_final, self.i = [], None, 0
         self.orden = None
         self.estado = 'libre'
         self.pausa = False
+        self.manual = False
         self.mirar_yaw = None
         self.pose = None
         self.ref_avance = (None, self.ahora())
@@ -72,6 +77,13 @@ class Navegador(Node):
             self.pausa = False
             self.ref_avance = (None, self.ahora())
             self.cambiar('mirando' if self.mirar_yaw is not None else 'navegando' if self.puntos else 'libre')
+        elif t == 'manual':
+            self.manual = True
+        elif t == 'automatico':
+            self.manual = False
+            self.ref_avance = (None, self.ahora())
+            self.pub.publish(Twist())
+            self.cambiar('navegando' if self.puntos else 'libre')
         elif t == 'mirar':
             try:
                 self.mirar_yaw = float(o['yaw'])
@@ -111,6 +123,12 @@ class Navegador(Node):
                                    ' '.join(f'({x:.1f},{y:.1f})' for x, y in pts))
             self.cambiar('navegando')
 
+    def on_manual(self, msg):
+        if self.manual:
+            self.pub.publish(msg)
+            # un cero ya es un alto: no hace falta que el hombre muerto vuelva a frenar (ni que lo anote)
+            self.t_manual, self.manual_frenado = self.ahora(), not (msg.linear.x or msg.angular.z)
+
     # -------------------------------------------------------------- control
     def leer_pose(self):
         try:
@@ -127,6 +145,13 @@ class Navegador(Node):
 
     def ciclo(self):
         self.pose = self.leer_pose()
+        if self.manual:
+            self.cambiar('manual')
+            if not self.manual_frenado and self.ahora() - self.t_manual > HOMBRE_MUERTO:
+                self.pub.publish(Twist())       # sin vision no hay guardian que frene
+                self.manual_frenado = True
+                self.get_logger().warn(f'manual: {HOMBRE_MUERTO} s sin comandos del mando -> ALTO')
+            return
         if self.pausa and (self.puntos or self.mirar_yaw is not None):
             self.pub.publish(Twist())
             self.cambiar('pausa')
@@ -200,6 +225,7 @@ class Navegador(Node):
     def publicar_estado(self):
         x, y, yaw = self.pose if self.pose else (None, None, None)
         e = {'robot': self.robot, 'estado': self.estado, 'orden': self.orden, 'pausa': self.pausa,
+             'manual': self.manual,
              'punto': self.i, 'n_puntos': len(self.puntos), 'sin_avance_s': round(self.sin_avance, 1)}
         if x is not None:
             e.update(x=round(x, 2), y=round(y, 2), yaw=round(yaw, 3), tramo=self.grafo.tramo_de(x))

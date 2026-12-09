@@ -28,6 +28,11 @@ section h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var
 .robots{display:flex;gap:6px;margin-bottom:8px}
 .robot{flex:1;min-width:0;padding:8px 10px;background:var(--panel2);border:1px solid var(--linea);border-radius:6px}
 .robot.detenido{border-color:var(--obstruido)}
+.robot.manual{border-color:#d9a400}
+.robot{cursor:pointer}
+.robot.vista{box-shadow:0 0 0 2px #3b82f6}
+.robot .nombre{display:block;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700}
+.robot .control{margin-top:6px;padding:3px 8px;font-size:12px}
 .robot small{display:block;color:var(--tenue);font-size:11px}
 #video{width:100%;aspect-ratio:4/3;background:#000;border-radius:6px;display:block;object-fit:contain}
 .fila{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}

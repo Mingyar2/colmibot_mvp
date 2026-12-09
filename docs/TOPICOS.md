@@ -21,9 +21,10 @@ publica/quien escucha, las tres partes encajan al unirlas sin reescribir nada.
 | velocidades: navegador → guardián → robot | navegador (Fernando) | guardián (Victor) | el guardián deja pasar o frena |
 | `/tablero/estado` | coordinador (Mingyar) | tablero (Victor) | lo que se dibuja en la página |
 | `/tablero/orden` | tablero (Victor) | coordinador (Mingyar) | botones del operador |
+| `/<robot>/cmd_vel_manual` | tablero (Victor) | navegador | velocidad del teclado, solo con el control tomado |
 
-Órdenes del tablero que entran en el MVP: `iniciar`, `detener`, `base` y
-`descartar` (el botón "continuar" del operador).
+Órdenes del tablero que entran en el MVP: `iniciar`, `detener`, `base`,
+`descartar` (el botón "continuar" del operador), `tomar_control` y `devolver_control`.
 
 ---
 

@@ -20,6 +20,19 @@ MARGEN_FONDO = 1.2          # no llegar hasta el muro del fondo de un secundario
 MARGEN_EXTREMO = 1.5        # ni hasta el muro del extremo este del principal
 
 
+def en_principal(grafo, y):
+    return grafo.carril['oeste'] - 1.6 <= y <= grafo.carril['este'] + 1.0
+
+
+def secundario_de(grafo, x, y):
+    for sid, secundario in grafo.secundarios.items():
+        ye, yf = float(secundario['y_entrada']), float(secundario['y_fin'])
+        if abs(x - float(secundario['x'])) <= float(secundario['ancho']) / 2 + 0.3 \
+                and min(ye, yf) - 0.3 <= y <= max(ye, yf):
+            return sid
+    return None
+
+
 class Grafo:
 
     def __init__(self, ruta_yaml=''):
@@ -68,9 +81,23 @@ class Grafo:
             return []
         return [(self.x_puerta, y), (self.x_puerta, self.carril_hacia(self.x_puerta, x_destino))]
 
+    def en_pasillo(self, x, y):
+        """Si esta en un pasillo o en la base. Fuera de ahi (p. ej. un salon) no hay ruta segura."""
+        en_base = x <= self.x_puerta + 0.3 and abs(y - self.carril['oeste']) < 3.0
+        return en_base or en_principal(self, y) or secundario_de(self, x, y) is not None
+
+    def salida_de_secundario(self, x, y, x_destino):
+        """Si esta dentro de un secundario: por su eje hasta el carril (en linea recta toparia con muros o mesas)."""
+        sid = secundario_de(self, x, y)
+        if sid is None or self.carril['oeste'] - 0.6 <= y <= self.carril['este'] + 0.6:     # ya esta en el carril
+            return []
+        xs = float(self.secundarios[sid]['x'])
+        eje = [(xs, y)] if abs(x - xs) > 0.3 else []
+        return eje + [(xs, self.carril_hacia(xs, x_destino))]
+
     def desde(self, robot, x, y, x_destino):
         """(puntos de salida de la base o [], x, y desde donde sigue la ruta)."""
-        s = self.salida_de_base(robot, x, y, x_destino)
+        s = self.salida_de_base(robot, x, y, x_destino) or self.salida_de_secundario(x, y, x_destino)
         return (s, *s[-1]) if s else ([], x, y)
 
     def tramo_de(self, x):
@@ -90,7 +117,10 @@ class Grafo:
             return pts, None
         if orden == 'base':
             b = self.base[robot]
-            pts = self.al_carril(x, y, self.x_puerta) if x > self.x_puerta + 0.3 else []
+            pts = self.salida_de_secundario(x, y, self.x_puerta)
+            if pts:
+                x, y = pts[-1]
+            pts += self.al_carril(x, y, self.x_puerta) if x > self.x_puerta + 0.3 else []
             pts += [(self.x_puerta, float(b['y'])), (float(b['x']), float(b['y']))]
             return pts, float(b.get('yaw', 0.0))
         if orden.startswith('cruce:'):
